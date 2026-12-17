@@ -43,7 +43,7 @@
 		);
 	});
 
-	// Each word of a command stays whole: a line never ends in the middle of --version
+	// Each word of a command stays whole, and a long address is cut after a slash
 	for (const code of document.querySelectorAll('.ticket code')) {
 		for (const text of [...code.childNodes]) {
 			if (text.nodeType !== Node.TEXT_NODE) continue;
@@ -51,7 +51,7 @@
 			text.replaceWith(...parts.map((part, index) => {
 				if (index % 2 === 0) return part;
 				const word = document.createElement('span');
-				word.textContent = part;
+				for (const piece of part.split(/(?<=[^:/]\/)/)) word.append(piece, document.createElement('wbr'));
 				return word;
 			}));
 		}

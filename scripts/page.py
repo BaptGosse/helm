@@ -235,7 +235,7 @@ def chart_section(entry, versions, config, store, t, lang, alone):
         facts.append(f"<li>{t['kube']} <b>{html.escape(str(latest['kubeVersion']))}</b></li>")
     facts.append(f'<li>{t["source"]} <a href="https://github.com/{html.escape(entry["repository"])}">{html.escape(entry["repository"])}</a></li>')
     values = "".join(
-        f'<tr><th scope="row">{html.escape(k)}</th><td class="default">{html.escape(d)}</td><td class="role" lang="en">{html.escape(c)}</td></tr>'
+        f'<tr><th scope="row">{html.escape(k).replace(".", ".<wbr>")}</th><td class="default">{html.escape(d)}</td><td class="role" lang="en">{html.escape(c)}</td></tr>'
         for k, d, c in rows
     )
     head = "".join(f'<th scope="col">{t[key]}</th>' for key in ("value", "default", "role"))

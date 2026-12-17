@@ -87,7 +87,7 @@
 .about h3 { font-size: var(--step-4); line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .about .label { translate: 0 0.25rem; rotate: -2deg; font-weight: 800; }
 .facts { display: grid; gap: 0.1rem; color: var(--ink-soft); }
-.facts b { color: var(--ink); font-weight: 700; }
+.facts b { color: var(--ink); font-weight: 700; font-feature-settings: 'calt' 0; }
 .do .soft { margin-top: 0.85rem; font-size: 1rem; }
 .more { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; }
 .more details[open] { flex-basis: 100%; padding-bottom: 1.5rem; }
@@ -105,7 +105,7 @@ tbody tr { border-bottom: 1px solid var(--rule); }
 th, td { padding: 0.55rem 1.5rem 0.55rem 0; text-align: left; vertical-align: baseline; }
 thead th { padding-top: 0.2rem; font-weight: 500; color: var(--ink-soft); }
 .values tbody th, .default { font-family: var(--mono); font-size: 0.92rem; overflow-wrap: anywhere; }
-.values tbody th { width: 27%; font-weight: 700; }
+.values tbody th { width: 28%; font-weight: 700; }
 .default { width: 25%; color: var(--link); }
 .role { font-size: 1rem; }
 .versions { max-width: 46rem; }
