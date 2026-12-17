@@ -28,7 +28,13 @@ Add an entry to [`charts.yaml`](charts.yaml), nothing else:
   app_version: tag               # tag: appVersion = version = the tag; chart: keep Chart.yaml's appVersion
   oci: published                 # published: the program already pushes its chart, serve that one; push: push it from here
   values: [image.repository]     # values shown on the page (optional)
+  title: Platine                 # name shown on the page (optional); the commands keep `name`
+  workflow: .github/workflows/ci.yml   # of that repository: signs its OCI chart and its image without a key (optional)
+  image: ghcr.io/baptgosse/platine     # its image, whose check the page shows (optional)
+  signed_from: 2.0.6             # first version signed in the registry by that workflow (optional)
 ```
+
+`signing_key` at the top of the file is the fingerprint of the PGP key that signs every package.
 
 `skip: ["1.2.3"]` leaves a version out for good. The tag is the version of the chart: the version written in
 `Chart.yaml` is replaced by it when the chart is packaged, as the Platine pipeline does.
@@ -52,13 +58,17 @@ configuration, and every hour. It does nothing, and publishes nothing, when no v
 
 1. For each entry it lists the tags (or releases), keeps the versions that are valid and not served yet.
 2. It takes the chart at that version, packages it, runs `helm lint` and `helm template` with the default values,
-   and signs the `.tgz`. A chart that fails is reported and the others go on; the run ends red.
+   and signs the `.tgz` without a key (a Sigstore bundle beside it). A chart that fails is reported and the others go on; the run ends red.
 3. It adds the packages to `index.yaml` with `helm repo index --merge` and checks that every entry already served is
    identical afterwards. A version already served is never replaced or removed: if its tag moved or its OCI
    digest changed, the run logs `REFUSED` and keeps what was served. A served package whose digest no longer matches
    `served.json` stops the run before anything is pushed.
-4. It commits to the branch `gh-pages` (the store), then deploys the page and the files to GitHub Pages.
-5. It pushes to the registry the served versions that are not there yet (`oci: push` only) and signs them.
+4. It signs every package served, the old ones too, with the PGP key: `<name>-<version>.tgz.prov` is written beside
+   it, in the format of Helm's provenance (the `Chart.yaml` of the archive, `...`, the `sha256` of the file, all
+   clear-signed). The package is never written again, its bytes do not change. Each `.prov` is checked with
+   `helm verify` before anything is committed; a failure stops the run there.
+5. It commits to the branch `gh-pages` (the store), then deploys the page and the files to GitHub Pages.
+6. It pushes to the registry the served versions that are not there yet (`oci: push` only) and signs them.
 
 **The store is a branch, `gh-pages`, not release assets.** One push is atomic: a run that fails before the push
 changes nothing, and each run is one commit that can be read, compared and reverted. The `.tgz` are small, so the
@@ -89,8 +99,24 @@ versions are folded as soon as there are two.
 
 ## Verifying what you install
 
-Packages and OCI artifacts are signed without a key (Sigstore, cosign, the identity of the workflow). Nothing to
-trust or to rotate; the signature says which repository and which workflow produced the file.
+Every package is signed with a PGP key, and Helm checks it by itself. The key has the fingerprint
+`81F9 713F F802 032E 525D 7450 016A 2782 9811 841F`; it is served as text
+(<https://helm.baptgosse.eu/baptgosse.asc>) and in the binary form that `--keyring` wants
+(<https://helm.baptgosse.eu/baptgosse.gpg>).
+
+```bash
+curl -fsSLO https://helm.baptgosse.eu/baptgosse.gpg
+helm pull platine --repo https://helm.baptgosse.eu --version 2.0.5 --verify --keyring baptgosse.gpg
+helm install platine platine --repo https://helm.baptgosse.eu --version 2.0.5 --verify --keyring baptgosse.gpg
+```
+
+The secret subkey is in the secrets `REPOSITORY_SIGNING_KEY` (armored, `gpg --export-secret-subkeys --armor`) and
+`REPOSITORY_SIGNING_PASSPHRASE`. They are imported in a temporary `GNUPGHOME` for one step of the workflow, never
+printed, and absent on pull requests, where the signing is skipped with a clear line; on `main` the run fails
+without them.
+
+The packages and the OCI artifacts are also signed without a key (Sigstore, cosign, the identity of the workflow).
+Nothing to trust or to rotate; the signature says which repository and which workflow produced the file.
 
 ```bash
 curl -fsSLO https://helm.baptgosse.eu/platine-2.0.5.tgz
@@ -115,6 +141,8 @@ covers the package served by this repository, which is byte for byte the same.
    Change visibility) and give this repository write access to it. Nothing to do for Platine.
 6. Add the repository on <https://artifacthub.io>, copy its identifier into `artifacthub-repo.yml`, push.
 7. Settings, Actions, General: workflow permissions can stay read-only; the workflow asks for what it needs.
+8. Secrets `REPOSITORY_SIGNING_KEY` and `REPOSITORY_SIGNING_PASSPHRASE`: the secret signing subkey of the key named in
+   `signing_key`, and its passphrase. The public key is `site/baptgosse.asc`.
 
 ## Tests
 
@@ -122,7 +150,8 @@ covers the package served by this repository, which is byte for byte the same.
 python3 -m unittest discover -s tests
 ```
 
-They use local Git repositories and a small fake registry. They need `helm` and PyYAML (`python3-yaml`).
+They use local Git repositories, a small fake registry and a throwaway PGP key made for the tests. They need `helm`,
+`gpg` and PyYAML (`python3-yaml`). Set `TMPDIR` and `TEST_TMP` to put their files elsewhere than `/tmp`.
 
 ## Licence
 
@@ -153,8 +182,10 @@ réactive le workflow à chaque passage. S'il s'arrête malgré tout, lancez le 
 **Adresse.** Un seul réglage, `address` dans `charts.yaml`. La variable de dépôt `REPOSITORY_ADDRESS` la remplace quand
 elle existe. Les URL de `index.yaml` sont relatives : Helm fonctionne sous n'importe quelle adresse.
 
-**Vérifier.** Les paquets et les artefacts OCI sont signés sans clé (Sigstore, cosign) : voir la commande
-`cosign verify-blob` ci-dessus.
+**Vérifier.** Chaque paquet est signé avec une clé PGP (empreinte `81F9 713F F802 032E 525D 7450 016A 2782 9811 841F`),
+que Helm vérifie lui-même : `helm pull platine --repo https://helm.baptgosse.eu --verify --keyring baptgosse.gpg`, avec la
+clé servie sur <https://helm.baptgosse.eu/baptgosse.gpg>. Les paquets et les artefacts OCI sont aussi signés sans clé
+(Sigstore, cosign) : voir la commande `cosign verify-blob` ci-dessus.
 
 **Ce que le propriétaire fait à la main.** Créer le dépôt public et pousser `main` ; Pages en source « GitHub Actions »
 avec le domaine `helm.baptgosse.eu` ; l'enregistrement CNAME `helm` vers `baptgosse.github.io` ; la variable
