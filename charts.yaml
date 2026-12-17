@@ -1,0 +1,48 @@
+# The only file to edit to add a chart: add an entry under "charts".
+# Everything else (workflow, scripts, page) reads this file.
+
+# Where the repository is served, without a trailing slash. The variable REPOSITORY_ADDRESS of the
+# GitHub repository, when set, wins over this value.
+address: https://helm.baptgosse.eu
+
+# This repository, as owner/name. Used by the page to say how to check a signature.
+project: BaptGosse/helm-charts
+
+# OCI registry path: the chart <name> is at <oci_registry>/<name>. Only ghcr.io is supported.
+oci_registry: ghcr.io/baptgosse/charts
+
+charts:
+  - name: platine
+    # GitHub repository of the program, and the folder of the chart inside it.
+    repository: BaptGosse/Platine
+    path: charts/platine
+    # How versions are found: "tags" (every tag) or "releases" (every published GitHub release).
+    versions: tags
+    # Text before the version in the tag name (v2.0.5 -> 2.0.5).
+    tag_prefix: v
+    # Versions below this one are never served.
+    min_version: 2.0.0
+    # "tag": the chart gets the tag as version and as appVersion (the Platine CI does the same).
+    # "chart": the chart keeps the appVersion of its Chart.yaml; only the version comes from the tag.
+    app_version: tag
+    # "published": the program already pushes its chart to <oci_registry>/<name>; the very same
+    # package is served here and nothing is pushed. "push": this repository packages the chart
+    # and pushes it to <oci_registry>/<name>.
+    oci: published
+    # Values shown on the page (dotted paths); their defaults and descriptions come from the chart.
+    values:
+      - image.repository
+      - image.tag
+      - replicaCount
+      - config.maxConcurrent
+      - config.fileTTL
+      - config.maxPlaylistItems
+      - config.maxQueued
+      - config.proxy
+      - auth.enabled
+      - service.type
+      - service.port
+      - ingress.enabled
+      - httpRoute.enabled
+      - networkPolicy.enabled
+      - metrics.serviceMonitor.enabled
