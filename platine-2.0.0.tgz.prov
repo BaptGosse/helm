@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+apiVersion: v2
+appVersion: 2.0.0
+description: Platine - paste a link (YouTube, YouTube Music, SoundCloud, Spotify...),
+  get a 320 kbps MP3. yt-dlp + ffmpeg + FastAPI.
+home: https://github.com/BaptGosse/Platine
+icon: https://raw.githubusercontent.com/BaptGosse/Platine/main/platine/static/brand/app-icon.svg
+keywords:
+- - yt-dlp
+- - mp3
+- - youtube
+- - soundcloud
+- - spotify
+- - downloader
+kubeVersion: '>=1.25.0-0'
+name: platine
+sources:
+- - https://github.com/BaptGosse/Platine
+type: application
+version: 2.0.0
+
+...
+files:
+  platine-2.0.0.tgz: sha256:d353ee36407dd5fe492cdb350ad58f8ff4ef3cd3a59fd51da5469acc186121f6
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE7Z6UzccvvbO8HQudc3Iw9vZwtggFAmskGmQACgkQc3Iw9vZw
+tgjpxBAAss8vgmZllSrrYC97X2QSerMV3CbAwsW3B8A590J50bnDmHdFjnki1mSO
+yKrxUO72lsfUpz8/wLqHOp2/K7SKw4myfgWedn/kazs3eSCG9CkcaCKBgJGI5mH+
+y1BH3u4fWfynsoYLeorZWv4mRQPXqUqhfYsa4dnYlkB3vb2BGrsKe5HZxJd7V0oh
+0jVJc6935wFtyez+cIj1Dlt8Mb9Bngo3mRB1wtXW9oB3CxaQqpuzPFonJHwRsc9A
+KQY1KsZEqV6VgzwRZeYzFt5eNi2wrqqdhs/HqZSWlpVhxeizClYaZGOJx1rge80u
+Zkv3jDoPOG9TkPJX4WzUAdeCkarG7M4yJUL2JnozKUQGSpBKVT12tvAlUGeb1nvs
+JdvvYQQ4EB3lvfE+6Z2OYAyuHUyXpWIt02+2wDGIRJMB1uAm0nSbYwgTJ8NssVE7
+G3hFfobF5uVRGQYmzULcdC8jLy/HLuUTvPugLa4rZGSgeRWVJnMTN1m9eaDYOAex
+7o/y8ckiowxwuQRQnMOLsC4XEbyF+houLfn1bT0uRKeQNonOx56eY7tjJ27ipQEU
+QfvSGINV66lfvPxOZzN/evw+UWJf7W2vIJO4JLP9ltdqE51D4p2dgzfro/cVoFER
+WWhpRkXc/ujedbkRQgppT+YZvk0hC/EAy8po02IDDaBw9ZQx0jA=
+=3fIw
+-----END PGP SIGNATURE-----
