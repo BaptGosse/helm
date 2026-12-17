@@ -1,6 +1,53 @@
 apiVersion: v1
 entries:
   platine:
+  - annotations:
+      artifacthub.io/category: web-applications
+      artifacthub.io/images: |
+        - name: platine
+          image: ghcr.io/baptgosse/platine:2.0.6
+          platforms:
+            - linux/amd64
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: Website
+          url: https://platine.baptgosse.eu
+        - name: Source
+          url: https://github.com/BaptGosse/Platine
+        - name: Container image
+          url: https://github.com/BaptGosse/Platine/pkgs/container/platine
+        - name: Releases
+          url: https://github.com/BaptGosse/Platine/releases
+      artifacthub.io/signKey: |
+        fingerprint: 81F9713FF802032E525D7450016A27829811841F
+        url: https://helm.baptgosse.eu/baptgosse.asc
+    apiVersion: v2
+    appVersion: 2.0.6
+    created: "2026-12-17T17:29:08.943414778Z"
+    description: Platine turns a link from YouTube, YouTube Music, SoundCloud or Spotify
+      into a 320 kbit/s MP3. It runs yt-dlp and ffmpeg behind a small web interface.
+    digest: 8b7b0370e86a45846083fc5fd8edc721ebf8e05e66a0ac40b4a8188690e9850f
+    home: https://github.com/BaptGosse/Platine
+    icon: https://raw.githubusercontent.com/BaptGosse/Platine/main/platine/static/brand/app-icon.svg
+    keywords:
+    - yt-dlp
+    - mp3
+    - youtube
+    - soundcloud
+    - spotify
+    - downloader
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - email: personal@baptiste-gosselin.fr
+      name: Baptiste Gosselin
+      url: https://github.com/BaptGosse
+    name: platine
+    sources:
+    - https://github.com/BaptGosse/Platine
+    type: application
+    urls:
+    - platine-2.0.6.tgz
+    version: 2.0.6
   - apiVersion: v2
     appVersion: 2.0.5
     created: "2026-12-17T15:14:52.738360325Z"
@@ -139,4 +186,4 @@ entries:
     urls:
     - platine-2.0.0.tgz
     version: 2.0.0
-generated: "2026-12-17T15:14:52.734423643Z"
+generated: "2026-12-17T17:29:08.942579242Z"

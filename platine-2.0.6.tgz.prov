@@ -1,0 +1,66 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+annotations:
+  artifacthub.io/category: web-applications
+  artifacthub.io/images: |
+    - name: platine
+      image: ghcr.io/baptgosse/platine:2.0.6
+      platforms:
+        - linux/amd64
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Website
+      url: https://platine.baptgosse.eu
+    - name: Source
+      url: https://github.com/BaptGosse/Platine
+    - name: Container image
+      url: https://github.com/BaptGosse/Platine/pkgs/container/platine
+    - name: Releases
+      url: https://github.com/BaptGosse/Platine/releases
+  artifacthub.io/signKey: |
+    fingerprint: 81F9713FF802032E525D7450016A27829811841F
+    url: https://helm.baptgosse.eu/baptgosse.asc
+apiVersion: v2
+appVersion: 2.0.6
+description: Platine turns a link from YouTube, YouTube Music, SoundCloud or Spotify
+  into a 320 kbit/s MP3. It runs yt-dlp and ffmpeg behind a small web interface.
+home: https://github.com/BaptGosse/Platine
+icon: https://raw.githubusercontent.com/BaptGosse/Platine/main/platine/static/brand/app-icon.svg
+keywords:
+- - yt-dlp
+- - mp3
+- - youtube
+- - soundcloud
+- - spotify
+- - downloader
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: personal@baptiste-gosselin.fr
+  name: Baptiste Gosselin
+  url: https://github.com/BaptGosse
+name: platine
+sources:
+- - https://github.com/BaptGosse/Platine
+type: application
+version: 2.0.6
+
+...
+files:
+  platine-2.0.6.tgz: sha256:8b7b0370e86a45846083fc5fd8edc721ebf8e05e66a0ac40b4a8188690e9850f
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE7Z6UzccvvbO8HQudc3Iw9vZwtggFAmskG+UACgkQc3Iw9vZw
+tgj6RBAAr1jA40+4tms7TVFRv+XqJXHM24PzFx+W5NROistUoP4pmh/TiPzSgGzY
+LFwCd7eA4oEIxVpkcRy17JhRM9Y7J4AR8/d8zNuDldowhT8+ZtNWP6KKSIT48vNz
+cASaEDu9qWE5HtyB5jssR+9nrJNHse9ZVfwIdBu4oDBzuyC66YYZdgCZP5tXpH8O
+ktHtlt0ln+CYsSDgx8cJYSEgDPmdG/kbvTyOchQUx3hnGMk22EFModUchBLPRvd9
+qUdfbisvs+dTCRF43LvSO7qwmniqvjRg9rWFdpJZjVQLhf9BbYiM1nKq6nQBE+9w
+DrNpXbXs/mYKp1c0GnvSSWvKbhVxuJ71k6VXpen9iUwr6523U60Raw3LEcjubkVU
+wz8x96fDRC+2fdqb3FEykOr7ArM9DdL+lGD2N0UlugMTAQQHPjrBsXYb81mhB4AT
+9B3Yj7FqowjwkYziPnaQGL8BP8VW6dOFKsvCvzpp7SbPBSYjmEXLC++uTyYN0yUD
+avlNU4cW93ZCrovrdQ6l97THYJJrDbeqU1u6SAYn3Rw34dc6TUK7AZtst1wJk9Dy
+PJZ7g7zprBRf/xBaD+tJ/Kn5SewAQGjLXKAVzpotIuo0ViWYB4wen5HPNAUqgUMx
+hvkIJ4JU0NI1WnsCk/LLUS46Jd75iVTNKmCZeXviTraChMgCegQ=
+=sXjE
+-----END PGP SIGNATURE-----

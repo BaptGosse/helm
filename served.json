@@ -42,6 +42,13 @@
         "origin": "oci",
         "sha256": "d6f2ce584b3c59240f7cf0015cb0bc3972731b02b7fbdcda37560ba24a36b6e0",
         "tag": "v2.0.5"
+      },
+      "2.0.6": {
+        "commit": "217755cc63725f26f92a1d2892b1e4109344003e",
+        "oci_digest": "sha256:bbda465c36202013f6ac78ee8d791c7f7ac3a91d55890732dd8cade9a2a42a7e",
+        "origin": "oci",
+        "sha256": "8b7b0370e86a45846083fc5fd8edc721ebf8e05e66a0ac40b4a8188690e9850f",
+        "tag": "v2.0.6"
       }
     }
   }
