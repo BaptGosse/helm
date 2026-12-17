@@ -1,7 +1,8 @@
 # Helm charts of BaptGosse
 
-A Helm repository for the charts of my programs, served at <https://helm.baptgosse.eu> (until the DNS
-record exists: <https://baptgosse.github.io/helm>), and the same charts as OCI artifacts at
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/baptgosse)](https://artifacthub.io/packages/search?repo=baptgosse)
+
+A Helm repository for the charts of my programs, served at <https://helm.baptgosse.eu>, and the same charts as OCI artifacts at
 `ghcr.io/baptgosse/charts/<name>`.
 
 ```bash
@@ -122,8 +123,7 @@ chart keeps the licence of its program.
 
 ## En français
 
-Un dépôt Helm pour les charts de mes programmes, servi sur <https://helm.baptgosse.eu> (en attendant
-l'enregistrement DNS : <https://baptgosse.github.io/helm>), et les mêmes charts en artefacts OCI sur
+Un dépôt Helm pour les charts de mes programmes, servi sur <https://helm.baptgosse.eu>, et les mêmes charts en artefacts OCI sur
 `ghcr.io/baptgosse/charts/<nom>`. Un chart vit dans le dépôt de son programme ; ici on ne fait que rassembler et servir.
 
 **Ajouter un chart.** Ajouter une entrée dans `charts.yaml` (voir les champs ci-dessus), rien d'autre. Le tag est la

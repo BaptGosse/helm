@@ -328,7 +328,7 @@ def page(lang, config, entries, index, store):
 </main>
 <footer>
 <p>{t["footer_licence"]}</p>
-<p>{t["footer_privacy"]} <a href="https://github.com/{html.escape(config["project"])}">{t["source_repo"]}</a> · <a href="{t["assets"]}index.yaml">{t["index"]}</a></p>
+<p>{t["footer_privacy"]} <a href="https://github.com/{html.escape(config["project"])}">{t["source_repo"]}</a> · <a href="https://artifacthub.io/packages/search?repo=baptgosse">Artifact Hub</a> · <a href="{t["assets"]}index.yaml">{t["index"]}</a></p>
 </footer>
 </div>
 <script>
