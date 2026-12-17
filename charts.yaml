@@ -8,14 +8,26 @@ address: https://helm.baptgosse.eu
 # This repository, as owner/name. Used by the page to say how to check a signature.
 project: BaptGosse/helm
 
+# Fingerprint of the PGP key that signs every package (Helm provenance, the .prov files). The secret
+# subkeys are in the secrets REPOSITORY_SIGNING_KEY and REPOSITORY_SIGNING_PASSPHRASE of the GitHub
+# repository; the public key is site/baptgosse.asc, served as /baptgosse.asc and /baptgosse.gpg.
+signing_key: 81F9713FF802032E525D7450016A27829811841F
+
 # OCI registry path: the chart <name> is at <oci_registry>/<name>. Only ghcr.io is supported.
 oci_registry: ghcr.io/baptgosse/charts
 
 charts:
   - name: platine
+    # Name shown on the page. The technical name above stays in the commands.
+    title: Platine
     # GitHub repository of the program, and the folder of the chart inside it.
     repository: BaptGosse/Platine
     path: charts/platine
+    # The workflow of that repository that signs, without a key, its image and the chart it pushes to the
+    # registry (the page tells how to verify them), the image, and the first version signed that way.
+    workflow: .github/workflows/ci.yml
+    image: ghcr.io/baptgosse/platine
+    signed_from: 2.0.6
     # How versions are found: "tags" (every tag) or "releases" (every published GitHub release).
     versions: tags
     # Text before the version in the tag name (v2.0.5 -> 2.0.5).
