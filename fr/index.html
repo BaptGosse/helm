@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#5436c9">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
-<link rel="alternate" hreflang="en" href="https://baptgosse.github.io/helm/">
-<link rel="alternate" hreflang="fr" href="https://baptgosse.github.io/helm/fr/">
-<link rel="alternate" hreflang="x-default" href="https://baptgosse.github.io/helm/">
+<link rel="alternate" hreflang="en" href="https://helm.baptgosse.eu/">
+<link rel="alternate" hreflang="fr" href="https://helm.baptgosse.eu/fr/">
+<link rel="alternate" hreflang="x-default" href="https://helm.baptgosse.eu/">
 
 </head>
 <body>
@@ -31,7 +31,7 @@
 <h2>Utiliser</h2>
 <div class="body">
 <p>Ajoutez le dépôt une seule fois, puis installez un chart par son nom.</p>
-<div class="code"><pre><code>helm repo add baptgosse https://baptgosse.github.io/helm
+<div class="code"><pre><code>helm repo add baptgosse https://helm.baptgosse.eu
 helm repo update
 helm search repo baptgosse</code></pre><button class="copy" type="button" hidden data-done="Copié">Copier</button></div>
 <p>Ou, sans ajouter le dépôt, directement depuis le registre :</p>
@@ -61,8 +61,8 @@ helm install platine oci://ghcr.io/baptgosse/charts/platine --version 2.0.5</cod
 <h2>Vérifier</h2>
 <div class="body">
 <p>Chaque paquet est signé sans clé, par le workflow de ce dépôt, avec Sigstore. La signature dit quel dépôt et quel workflow ont produit le fichier ; il n’y a aucune clé à protéger ni à renouveler. Téléchargez un paquet et sa signature, puis vérifiez-les avec cosign :</p>
-<div class="code"><pre><code>curl -fsSLO https://baptgosse.github.io/helm/platine-2.0.5.tgz
-curl -fsSLO https://baptgosse.github.io/helm/platine-2.0.5.tgz.sigstore.json
+<div class="code"><pre><code>curl -fsSLO https://helm.baptgosse.eu/platine-2.0.5.tgz
+curl -fsSLO https://helm.baptgosse.eu/platine-2.0.5.tgz.sigstore.json
 cosign verify-blob platine-2.0.5.tgz \
   --bundle platine-2.0.5.tgz.sigstore.json \
   --certificate-identity https://github.com/BaptGosse/helm/.github/workflows/publish.yml@refs/heads/main \
