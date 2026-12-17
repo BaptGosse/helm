@@ -1,7 +1,7 @@
 # Artifact Hub metadata of the repository (https://artifacthub.io/docs/topics/repositories/#helm-charts-repositories).
 # Served at the root of the Helm repository. Once the repository is added on Artifact Hub, put the
 # identifier it gives here, on the line below, then push.
-# repositoryID: 00000000-0000-0000-0000-000000000000
+repositoryID: 77a0d039-9649-4803-ad80-3267cd35e70e
 #
 # To claim ownership, uncomment and fill in the name and the address of the owner:
 # owners:
