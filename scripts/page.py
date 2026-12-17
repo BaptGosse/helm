@@ -2,6 +2,7 @@
 import argparse
 import html
 import json
+import re
 import shutil
 import sys
 import tarfile
@@ -12,68 +13,80 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publish import load_config, semver_key  # noqa: E402
 
-NBSP = " "
+NBSP = "\u00a0"
+MONTHS = {
+    "en": "January February March April May June July August September October November December".split(),
+    "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
+}
+SHARED = ("house.css", "house.js", "manrope.woff2", "manrope-OFL.txt")
 
 TEXT = {
     "en": {
         "title": "Helm charts by BaptGosse",
+        "heading": "Helm charts",
         "description": "Helm charts for the programs of BaptGosse, served as a Helm repository and as OCI artifacts.",
-        "skip": "Skip to the charts",
-        "lede": "The charts of the programs I write. Each chart lives in the repository of its program. "
-        "This site gathers them, signs them and serves them as a Helm repository.",
-        "use": "Use",
-        "use_repo": "Add the repository once, then install a chart by its name.",
-        "use_oci": "Or skip the repository and install straight from the registry:",
+        "skip": "Go to the charts",
+        "lede": "The charts of the programs I write, signed, served as a Helm repository and as OCI artifacts.",
+        "doors": "My repositories",
+        "packages": "Linux packages",
+        "packages_href": "https://packages.baptgosse.eu/?lang=en",
+        "language": "Language",
+        "dark": "Dark theme",
+        "use_repo": "Add the repository, once",
+        "use_oci": "Or install without it, from the registry",
         "charts": "Charts",
         "none": "No chart is served yet.",
-        "latest": "Latest",
         "app": "Application",
         "kube": "Kubernetes",
         "source": "Source",
-        "install": "Install",
+        "install": "Install from the repository",
+        "install_oci": "Install from the registry",
         "values": "Main values",
         "values_note": "Defaults of version {version}. All the values: ",
-        "values_lang": "The roles are quoted from the chart, which is written in English.",
+        "values_lang": "The roles are quoted from the chart.",
         "value": "Value",
         "default": "Default",
         "role": "Role",
         "versions": "Versions",
+        "version": "Version",
+        "date": "Date",
+        "files": "Files",
         "package": "package",
         "signature": "signature",
-        "older": "Older versions ({count})",
         "published": "The OCI artifact is pushed by the pipeline of the program itself. The package served here is the same one, byte for byte.",
-        "verify": "Verify",
+        "verify": "Verify a package",
         "verify_text": "Every package is signed without a key, by the workflow of this repository, with Sigstore. "
-        "The signature tells which repository and which workflow produced the file; there is no key to protect or to rotate. "
-        "Download a package and its signature, then check them with cosign:",
-        "verify_oci": "The OCI artifacts that this repository pushes are signed the same way:",
+        "The signature tells which repository and which workflow produced the file; there is no key to protect or to rotate.",
+        "verify_do": "Download a package and its signature, then check them with cosign",
+        "verify_oci": "The OCI artifacts that this repository pushes are signed the same way",
         "copy": "Copy",
         "copied": "Copied",
-        "footer_licence": "The scripts of this repository are under the Mozilla Public License 2.0. Each chart keeps the licence of its program.",
-        "footer_privacy": "No cookie, no tracker, no external font.",
-        "source_repo": "Source of this site",
-        "index": "index.yaml",
-        "switch": "Français",
-        "switch_href": "fr/",
-        "home": "./",
+        "last_word": "Go.",
+        "source_repo": "Source and help",
+        "owner": "BaptGosse on GitHub",
+        "other_href": "fr/",
         "assets": "",
     },
     "fr": {
-        "title": "Charts Helm de BaptGosse",
+        "title": "Les charts Helm de BaptGosse",
+        "heading": "Charts Helm",
         "description": "Charts Helm des programmes de BaptGosse, servis comme dépôt Helm et comme artefacts OCI.",
         "skip": "Aller aux charts",
-        "lede": "Les charts des programmes que j’écris. Chaque chart vit dans le dépôt de son programme. "
-        "Ce site les rassemble, les signe et les sert comme dépôt Helm.",
-        "use": "Utiliser",
-        "use_repo": "Ajoutez le dépôt une seule fois, puis installez un chart par son nom.",
-        "use_oci": f"Ou, sans ajouter le dépôt, directement depuis le registre{NBSP}:",
+        "lede": "Les charts des programmes que j’écris, signés, servis comme dépôt Helm et comme artefacts OCI.",
+        "doors": "Mes dépôts",
+        "packages": "Paquets Linux",
+        "packages_href": "https://packages.baptgosse.eu/fr/",
+        "language": "Langue",
+        "dark": "Thème sombre",
+        "use_repo": "Ajouter le dépôt, une seule fois",
+        "use_oci": "Ou installer sans lui, depuis le registre",
         "charts": "Charts",
         "none": "Aucun chart n’est encore servi.",
-        "latest": "Dernière",
         "app": "Application",
         "kube": "Kubernetes",
         "source": "Source",
-        "install": "Installer",
+        "install": "Installer depuis le dépôt",
+        "install_oci": "Installer depuis le registre",
         "values": "Valeurs principales",
         "values_note": f"Valeurs par défaut de la version {{version}}. Toutes les valeurs{NBSP}: ",
         "values_lang": "Les rôles sont repris du chart, qui est rédigé en anglais.",
@@ -81,28 +94,50 @@ TEXT = {
         "default": "Défaut",
         "role": "Rôle",
         "versions": "Versions",
+        "version": "Version",
+        "date": "Date",
+        "files": "Fichiers",
         "package": "paquet",
         "signature": "signature",
-        "older": "Versions plus anciennes ({count})",
         "published": "L’artefact OCI est poussé par la chaîne de publication du programme lui-même. "
         "Le paquet servi ici est le même, octet pour octet.",
-        "verify": "Vérifier",
+        "verify": "Vérifier un paquet",
         "verify_text": "Chaque paquet est signé sans clé, par le workflow de ce dépôt, avec Sigstore. "
-        "La signature dit quel dépôt et quel workflow ont produit le fichier ; il n’y a aucune clé à protéger ni à renouveler. "
-        f"Téléchargez un paquet et sa signature, puis vérifiez-les avec cosign{NBSP}:",
-        "verify_oci": f"Les artefacts OCI que ce dépôt pousse sont signés de la même façon{NBSP}:",
+        f"La signature dit quel dépôt et quel workflow ont produit le fichier{NBSP}; il n’y a aucune clé à protéger ni à renouveler.",
+        "verify_do": "Télécharger un paquet et sa signature, puis les vérifier avec cosign",
+        "verify_oci": "Les artefacts OCI que ce dépôt pousse sont signés de la même façon",
         "copy": "Copier",
         "copied": "Copié",
-        "footer_licence": "Les scripts de ce dépôt sont sous licence Mozilla Public License 2.0. Chaque chart garde la licence de son programme.",
-        "footer_privacy": "Ni cookie, ni traceur, ni police externe.",
-        "source_repo": "Source de ce site",
-        "index": "index.yaml",
-        "switch": "English",
-        "switch_href": "../?lang=en",
-        "home": "./",
+        "last_word": f"Envoyez{NBSP}!",
+        "source_repo": "Source et aide",
+        "owner": "BaptGosse sur GitHub",
+        "other_href": "../?lang=en",
         "assets": "../",
     },
 }
+
+HEAD_SCRIPT = """<script>
+(() => {
+	const root = document.documentElement;
+	if (root.lang === 'en' && !/[?&]lang=/.test(location.search) && /^fr/i.test(navigator.language)) location.replace('fr/' + location.hash);
+	let theme;
+	try {
+		theme = localStorage.getItem('theme');
+	} catch {}
+	root.classList.add('js');
+	root.dataset.theme = /^(light|dark)$/.test(theme) ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+})();
+</script>"""
+
+LAMP = (
+    '<symbol id="lamp" viewBox="0 0 40 64"><circle class="halo" cx="20" cy="13" r="12.5"/><circle class="lamp-bulb" cx="20" cy="13" r="5.2"/>'
+    '<path d="M20 4.5c5.6.2 8.6 4 8.5 8.8-.1 4.6-3.3 7.9-8.4 8M20 4.5c-5.4.3-8.7 4.1-8.6 8.7.1 4.8 3.4 8 8.5 8.1'
+    'M17 21.4h6l-.4 3.4h-5.2zM20 25c.3 8.5-.2 17.6.1 26M20.1 50.5 9 62.2'
+    'M20.1 50.5 31.4 62M20.1 50.5l.3 11.8"/>'
+    '<path class="lamp-fine" d="M20 4.4c-2 2.6-2.3 13.6.1 16.9M20 4.4c2.1 2.8 2.2 13.8 0 16.9M12.3 13.2c5 .9 10.6.9 15.5-.1"/></symbol>'
+)
+LAMP_USE = '<use href="#lamp"/></svg>'
+BATTEN = '<div class="batten" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'
 
 
 def key_line(node, key):
@@ -162,92 +197,110 @@ def read_values(tgz, name, paths):
     return rows
 
 
-def code(text, t):
+def ticket(what, command, t):
     return (
-        f'<div class="code"><pre><code>{html.escape(text)}</code></pre>'
-        f'<button class="copy" type="button" hidden data-done="{html.escape(t["copied"])}">{html.escape(t["copy"])}</button></div>'
+        f'<div class="ticket"><div class="ticket-main"><p class="what">{what}</p><pre><code>{html.escape(command)}</code></pre></div>'
+        f'<button class="stub" type="button" data-copied="{t["copied"]}">{t["copy"]}</button></div>'
     )
 
 
-def chart_section(entry, versions, config, store, t):
-    name = entry["name"]
+def day(value, lang):
+    year, month, number = (int(part) for part in value[:10].split("-"))
+    return f"{'1er' if lang == 'fr' and number == 1 else number} {MONTHS[lang][month - 1]} {year}"
+
+
+def versions_table(name, versions, store, t, lang):
+    rows = []
+    for v in versions:
+        file = html.escape(f"{name}-{v['version']}.tgz")
+        links = f'<a href="{t["assets"]}{file}">{t["package"]}</a>'
+        if (Path(store) / f"{name}-{v['version']}.tgz.sigstore.json").is_file():
+            links += f' <a href="{t["assets"]}{file}.sigstore.json">{t["signature"]}</a>'
+        created = str(v.get("created", ""))[:10]
+        when = f'<time datetime="{created}">{day(created, lang)}</time>' if created else ""
+        rows.append(f'<tr><th scope="row">{html.escape(str(v["version"]))}</th><td>{when}</td><td class="files">{links}</td></tr>')
+    head = "".join(f'<th scope="col">{t[key]}</th>' for key in ("version", "date", "files"))
+    return f'<table class="versions"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+
+
+def chart_section(entry, versions, config, store, t, lang, alone):
+    name = html.escape(entry["name"])
     latest = versions[0]
-    address = config["address"]
-    registry = config["registry"]
-    tgz = Path(store) / f"{name}-{latest['version']}.tgz"
-    meta = {k: latest.get(k) for k in ("description", "appVersion", "kubeVersion", "home")}
-    rows = read_values(tgz, name, entry["values"])
-    facts = [f"<li>{t['latest']} <b>{html.escape(str(latest['version']))}</b></li>"]
-    if meta["appVersion"]:
-        facts.append(f"<li>{t['app']} <b>{html.escape(str(meta['appVersion']))}</b></li>")
-    if meta["kubeVersion"]:
-        facts.append(f"<li>{t['kube']} <b>{html.escape(str(meta['kubeVersion']))}</b></li>")
+    version = html.escape(str(latest["version"]))
+    rows = read_values(Path(store) / f"{entry['name']}-{latest['version']}.tgz", entry["name"], entry["values"])
+    facts = []
+    if latest.get("appVersion"):
+        facts.append(f"<li>{t['app']} <b>{html.escape(str(latest['appVersion']))}</b></li>")
+    if latest.get("kubeVersion"):
+        facts.append(f"<li>{t['kube']} <b>{html.escape(str(latest['kubeVersion']))}</b></li>")
     facts.append(f'<li>{t["source"]} <a href="https://github.com/{html.escape(entry["repository"])}">{html.escape(entry["repository"])}</a></li>')
-    commands = (
-        f"helm install {name} baptgosse/{name}\n"
-        f"helm install {name} oci://{registry}/{name} --version {latest['version']}"
-    )
-    body = "".join(
-        f'<tr><td class="key">{html.escape(k)}</td><td class="def">{html.escape(d)}</td><td class="role" lang="en">{html.escape(c)}</td></tr>'
+    values = "".join(
+        f'<tr><th scope="row">{html.escape(k)}</th><td class="default">{html.escape(d)}</td><td class="role" lang="en">{html.escape(c)}</td></tr>'
         for k, d, c in rows
     )
-    items = []
-    for v in versions:
-        file = f"{name}-{v['version']}.tgz"
-        bundle = Path(store) / f"{file}.sigstore.json"
-        links = f'<a href="{t["assets"]}{html.escape(file)}">{t["package"]}</a>'
-        if bundle.is_file():
-            links += f' · <a href="{t["assets"]}{html.escape(file)}.sigstore.json">{t["signature"]}</a>'
-        items.append(
-            f'<li><b class="mono">{html.escape(str(v["version"]))}</b>'
-            f'<span class="when">{html.escape(str(v.get("created", ""))[:10])}</span><span class="links">{links}</span></li>'
-        )
-    shown, older = items[:5], items[5:]
-    listing = f'<ul class="versions">{"".join(shown)}</ul>'
-    if older:
-        listing += f'<details><summary>{t["older"].format(count=len(older))}</summary><ul class="versions">{"".join(older)}</ul></details>'
-    published = f'<p class="note">{t["published"]}</p>' if entry["oci"] == "published" else ""
-    own = entry.get("description_fr") if t["switch"] == "English" else None
-    description = html.escape(str(own or meta["description"] or ""))
-    spoken = "" if own else ' lang="en"'
-    return f"""<article class="chart" id="{html.escape(name)}">
-<h3>{html.escape(name)}</h3>
+    head = "".join(f'<th scope="col">{t[key]}</th>' for key in ("value", "default", "role"))
+    own = entry.get("description_fr") if lang == "fr" else None
+    spoken = ' lang="en"' if lang == "fr" and not own else ""
+    description = html.escape(str(own or latest.get("description") or ""))
+    published = f'<p class="soft">{t["published"]}</p>' if entry["oci"] == "published" else ""
+    opened = " open" if alone else ""
+    return f"""<article class="chart" id="{name}">
+{BATTEN}
+<div class="hung">
+<div class="about">
+<div class="name"><h3>{name}</h3><p class="label">{version}</p></div>
 <p{spoken}>{description}</p>
 <ul class="facts">{"".join(facts)}</ul>
-<h4>{t["install"]}</h4>
-{code(commands, t)}
+</div>
+<div class="do">
+{ticket(t["install"], f"helm install {entry['name']} baptgosse/{entry['name']}", t)}
+{ticket(t["install_oci"], f"helm install {entry['name']} oci://{config['registry']}/{entry['name']} --version {latest['version']}", t)}
 {published}
-<h4>{t["values"]}</h4>
-<p class="note">{t["values_note"].format(version=html.escape(str(latest["version"])))}<code>helm show values baptgosse/{html.escape(name)}</code>. {t["values_lang"]}</p>
-<table><thead><tr><th>{t["value"]}</th><th>{t["default"]}</th><th>{t["role"]}</th></tr></thead><tbody>{body}</tbody></table>
-<h4>{t["versions"]}</h4>
-{listing}
+</div>
+<div class="more">
+<details{opened}><summary>{t["values"]} <span class="count">{len(rows)}</span></summary>
+<p class="soft">{t["values_note"].format(version=version)}<code>helm show values baptgosse/{name}</code>. {t["values_lang"]}</p>
+<table class="values"><thead><tr>{head}</tr></thead><tbody>{values}</tbody></table>
+</details>
+<details{opened}><summary>{t["versions"]} <span class="count">{len(versions)}</span></summary>
+{versions_table(entry["name"], versions, store, t, lang)}
+</details>
+</div>
+</div>
 </article>"""
 
 
-BARS = "".join(f'<rect x="{i * 10 + 2}" y="{64 - h}" width="6" height="{h}"/>' for i, h in enumerate([28, 46, 60, 36, 52, 22, 64, 40, 32, 56, 26, 48] * 3 + [44, 30, 58, 24]))
+def hang(word):
+    return re.sub(r"[hH]", r'<i class="stem">\g<0></i>', re.sub(r"[lt]", r"<i>\g<0></i>", word))
 
 
-def page(lang, config, entries, index, store):
+def languages(lang, t):
+    links = []
+    for one, name in (("fr", "Français"), ("en", "English")):
+        where = 'aria-current="true"' if one == lang else f'href="{t["other_href"]}" hreflang="{one}"'
+        links.append(f'<a {where} lang="{one}" aria-label="{one.upper()}, {name}">{one.upper()}</a>')
+    return ' <span aria-hidden="true">/</span> '.join(links)
+
+
+def page(lang, config, entries, index, store, signature):
     t = TEXT[lang]
     address = config["address"]
     registry = config["registry"]
-    sections = []
-    first = None
+    assets = t["assets"]
+    served = []
     for entry in entries:
         versions = sorted(index.get(entry["name"], []), key=lambda v: semver_key(str(v["version"])), reverse=True)
         if versions:
-            first = first or (entry, versions[0])
-            sections.append(chart_section(entry, versions, config, store, t))
-    example_name = first[0]["name"] if first else "chart"
-    example_version = str(first[1]["version"]) if first else "1.0.0"
-    use = code(f"helm repo add baptgosse {address}\nhelm repo update\nhelm search repo baptgosse", t)
-    use_oci = code(f"helm install {example_name} oci://{registry}/{example_name} --version {example_version}", t)
+            served.append((entry, versions))
     identity = f"https://github.com/{config['project']}/.github/workflows/publish.yml@refs/heads/main"
+    tickets = ticket(t["use_repo"], f"helm repo add baptgosse {address}\nhelm repo update\nhelm search repo baptgosse", t)
     verify = ""
-    if first:
-        file = f"{example_name}-{example_version}.tgz"
-        verify = code(
+    if served:
+        name, version = served[0][0]["name"], served[0][1][0]["version"]
+        tickets += ticket(t["use_oci"], f"helm install {name} oci://{registry}/{name} --version {version}", t)
+        file = f"{name}-{version}.tgz"
+        verify = ticket(
+            t["verify_do"],
             f"curl -fsSLO {address}/{file}\n"
             f"curl -fsSLO {address}/{file}.sigstore.json\n"
             f"cosign verify-blob {file} \\\n"
@@ -256,91 +309,99 @@ def page(lang, config, entries, index, store):
             f"  --certificate-oidc-issuer https://token.actions.githubusercontent.com",
             t,
         )
-        if any(e["oci"] == "push" for e in entries):
-            pushed = next(e["name"] for e in entries if e["oci"] == "push")
-            verify += f'<p>{t["verify_oci"]}</p>' + code(
+        pushed = next((e["name"] for e in entries if e["oci"] == "push"), None)
+        if pushed:
+            verify += ticket(
+                t["verify_oci"],
                 f"cosign verify {registry}/{pushed}:VERSION \\\n"
                 f"  --certificate-identity {identity} \\\n"
                 f"  --certificate-oidc-issuer https://token.actions.githubusercontent.com",
                 t,
             )
-    charts_html = "\n".join(sections) if sections else f'<p class="empty">{t["none"]}</p>'
-    other = "fr" if lang == "en" else "en"
-    current = f'<a href="{t["home"]}" aria-current="page" lang="{lang}">{lang.upper()}</a>'
-    switch = f'<a href="{t["switch_href"]}" hreflang="{other}" lang="{other}">{t["switch"]}</a>'
-    nav = f"{current}<span aria-hidden=\"true\">/</span>{switch}" if lang == "en" else f"{switch}<span aria-hidden=\"true\">/</span>{current}"
-    redirect = (
-        "<script>if(!/[?&]lang=/.test(location.search)&&/^fr/i.test(navigator.language||''))location.replace('fr/');</script>"
-        if lang == "en"
-        else ""
-    )
+        charts = "\n".join(chart_section(entry, versions, config, store, t, lang, len(served) == 1) for entry, versions in served)
+        if len(served) > 3:
+            names = "".join(f'<li><a class="label" href="#{html.escape(e["name"])}">{html.escape(e["name"])}</a></li>' for e, _ in served)
+            charts = f'<ul class="rail">{names}</ul>\n{charts}'
+    else:
+        charts = f'<div class="empty"><svg class="lamp lit" viewBox="0 0 40 64" aria-hidden="true">{LAMP_USE}<p>{t["none"]}</p></div>'
+    first, last = t["heading"].split(" ")
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fffaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
 <title>{html.escape(t["title"])}</title>
 <meta name="description" content="{html.escape(t["description"])}">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#5436c9">
-<link rel="icon" href="{t["assets"]}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{t["assets"]}style.css">
+<link rel="icon" href="{assets}favicon.svg" type="image/svg+xml">
 <link rel="alternate" hreflang="en" href="{address}/">
 <link rel="alternate" hreflang="fr" href="{address}/fr/">
 <link rel="alternate" hreflang="x-default" href="{address}/">
-{redirect}
+{HEAD_SCRIPT}
+<link rel="preload" href="{assets}manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{assets}house.css">
+<link rel="stylesheet" href="{assets}style.css">
+<script src="{assets}house.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#charts">{html.escape(t["skip"])}</a>
-<div class="wrap">
-<header class="top">
-<a class="brand" href="{t["home"]}"><img src="{t["assets"]}favicon.svg" alt="" width="32" height="32"><span>BaptGosse</span></a>
-<nav class="lang" aria-label="Language">{nav}</nav>
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="signature" viewBox="0 0 1400 623">{signature}</symbol>{LAMP}</svg>
+<a class="skip" href="#charts">{t["skip"]}</a>
+<header class="top wrap">
+<nav class="doors" aria-label="{t["doors"]}">
+<a href="{t["packages_href"]}">{t["packages"]}</a>
+<a aria-current="page">{t["heading"]}</a>
+</nav>
+<div class="tools">
+<nav class="lang" aria-label="{t["language"]}">{languages(lang, t)}</nav>
+<button class="ghost-light" type="button" aria-label="{t["dark"]}" title="{t["dark"]}"><svg class="lamp" width="25" height="40" viewBox="0 0 40 64" aria-hidden="true">{LAMP_USE}</button>
+</div>
 </header>
 <main>
-<div class="hero">
-<h1>{html.escape(t["title"])}</h1>
-<p class="lede">{html.escape(t["lede"])}</p>
-<svg class="print" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">{BARS}</svg>
+<div class="flies">
+<div class="wrap">
+<div class="pulleys" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="sign">
+{BATTEN}
+<h1><svg class="signature" viewBox="0 -70 1400 693" role="img" aria-label="BaptGosse"><path class="ties" d="M98-70V12M291-70V46M377-70V26M478-70V34M897-70V56M1092-70V58M1226-70V50M1362-70V48"/><use href="#signature" width="1400" height="623"/></svg>
+<span class="words"><span class="visually-hidden">{t["heading"]}</span><span aria-hidden="true">{hang(first)}</span> <span aria-hidden="true">{hang(last)}</span></span></h1>
+<p class="lead">{t["lede"]}</p>
 </div>
-<section class="block" id="use">
-<h2>{t["use"]}</h2>
-<div class="body">
-<p>{t["use_repo"]}</p>
-{use}
-<p>{t["use_oci"]}</p>
-{use_oci}
 </div>
+</div>
+<section class="wrap" id="use" aria-label="{t["use_repo"]}">
+<div class="tickets">{tickets}</div>
 </section>
-<section class="block" id="charts">
-<h2>{t["charts"]}</h2>
-<div class="body">
-{charts_html}
-</div>
+<section class="scene wrap" id="charts" aria-labelledby="charts-title">
+<h2 class="title" id="charts-title">{t["charts"]}</h2>
+{charts}
 </section>
-<section class="block" id="verify">
-<h2>{t["verify"]}</h2>
-<div class="body">
+<section class="scene band" id="verify" aria-labelledby="verify-title">
+<div class="wrap">
+<h2 class="title" id="verify-title">{t["verify"]}</h2>
+<div class="check">
 <p>{t["verify_text"]}</p>
-{verify}
+<div>{verify}</div>
+</div>
 </div>
 </section>
 </main>
-<footer>
-<p>{t["footer_licence"]}</p>
-<p>{t["footer_privacy"]} <a href="https://github.com/{html.escape(config["project"])}">{t["source_repo"]}</a> · <a href="https://artifacthub.io/packages/search?repo=baptgosse">Artifact Hub</a> · <a href="{t["assets"]}index.yaml">{t["index"]}</a></p>
-</footer>
+<footer class="curtain">
+<div class="wrap">
+<div class="sign-off">
+<p class="last-word">{t["last_word"]}</p>
+<svg class="signature" viewBox="0 0 1400 623" aria-hidden="true"><use href="#signature"/></svg>
 </div>
-<script>
-document.querySelectorAll('.copy').forEach(function (b) {{
-  b.hidden = false;
-  b.addEventListener('click', function () {{
-    var text = b.parentNode.querySelector('pre').innerText;
-    var done = function () {{ var old = b.textContent; b.textContent = b.dataset.done; setTimeout(function () {{ b.textContent = old; }}, 1500); }};
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
-  }});
-}});
-</script>
+<div class="credits">
+<p><a href="https://github.com/{html.escape(config["project"])}">{t["source_repo"]}</a></p>
+<p><a href="https://github.com/BaptGosse">{t["owner"]}</a></p>
+<p><a href="https://artifacthub.io/packages/search?repo=baptgosse">Artifact Hub</a></p>
+<p><a href="{assets}index.yaml">index.yaml</a></p>
+</div>
+</div>
+</footer>
+<p class="visually-hidden" role="status"></p>
 </body>
 </html>
 """
@@ -350,10 +411,11 @@ def build(config, store, here):
     store = Path(store)
     index_file = store / "index.yaml"
     index = (yaml.safe_load(index_file.read_text(encoding="utf-8")) or {}).get("entries", {}) if index_file.is_file() else {}
+    signature = re.search(r"<path.*/>", (here / "site" / "signature.svg").read_text(encoding="utf-8")).group()
     (store / "fr").mkdir(exist_ok=True)
-    (store / "index.html").write_text(page("en", config, config["charts"], index, store), encoding="utf-8")
-    (store / "fr" / "index.html").write_text(page("fr", config, config["charts"], index, store), encoding="utf-8")
-    for name in ("style.css", "favicon.svg"):
+    (store / "index.html").write_text(page("en", config, config["charts"], index, store, signature), encoding="utf-8")
+    (store / "fr" / "index.html").write_text(page("fr", config, config["charts"], index, store, signature), encoding="utf-8")
+    for name in ("style.css", "favicon.svg", *SHARED):
         shutil.copy2(here / "site" / name, store / name)
     shutil.copy2(here / "artifacthub-repo.yml", store / "artifacthub-repo.yml")
     (store / ".nojekyll").write_text("", encoding="utf-8")
