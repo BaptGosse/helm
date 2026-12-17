@@ -77,6 +77,16 @@ One setting: `address` in `charts.yaml`. The repository variable `REPOSITORY_ADD
 (set it to `https://baptgosse.github.io/helm` until the DNS record exists, then delete it). The
 `index.yaml` uses relative URLs, so Helm works under any address; only the page and the commands it shows depend on it.
 
+### The page
+
+`scripts/page.py` writes it, in English and in French: everything hangs from battens, as in the flies of a theatre, one batten
+per chart. One chart or thirty, nothing to change: from four charts on, an index of their names comes first, and the values and
+versions are folded as soon as there are two.
+
+`site/house.css`, `house.js`, `signature.svg` and `manrope.woff2` are the house style of BaptGosse. They are the same files in
+[BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages): change one, copy it to the other. Manrope is under the
+[SIL Open Font License](site/manrope-OFL.txt); the signature is not free to reuse.
+
 ## Verifying what you install
 
 Packages and OCI artifacts are signed without a key (Sigstore, cosign, the identity of the workflow). Nothing to
@@ -116,7 +126,7 @@ They use local Git repositories and a small fake registry. They need `helm` and 
 
 ## Licence
 
-The scripts, the workflow and the page are under the Mozilla Public License 2.0 (see [LICENSE](LICENSE)). Each
+The scripts, the workflow and the page, without the font and the signature, are under the Mozilla Public License 2.0 (see [LICENSE](LICENSE)). Each
 chart keeps the licence of its program.
 
 ---
