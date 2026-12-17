@@ -56,19 +56,18 @@ h1 {
 .lede { max-width: 38rem; margin: 0; font-size: 1.25rem; line-height: 1.5; color: var(--graphite); }
 
 section.block { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 2.5rem; padding: 2.25rem 0; border-top: 1px solid var(--line); }
-section.block > h2 { margin: 0; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--graphite); font-weight: 650; padding-top: 0.45rem; }
+section.block > h2 { margin: 0; font-size: 1.15rem; color: var(--ink); font-weight: 700; line-height: 1.55; }
 section.block > .body { min-width: 0; }
 .body > :first-child { margin-top: 0; }
 p { margin: 0 0 1rem; max-width: 42rem; }
 
-.code { position: relative; margin: 0 0 1rem; max-width: 44rem; }
+.code { position: relative; margin: 0 0 1rem; max-width: 47rem; }
 pre {
   margin: 0;
   padding: 0.9rem 1rem;
   overflow-x: auto;
   background: var(--mist);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--violet);
   border-radius: 4px;
   line-height: 1.55;
   tab-size: 2;
@@ -80,17 +79,17 @@ pre {
   padding: 0.25rem 0.6rem; cursor: pointer;
 }
 .copy:hover { border-color: var(--violet); }
-.code pre { padding-right: 5rem; }
+.code pre { padding-right: 6.5rem; }
 
 article.chart { padding: 0 0 2.5rem; margin: 0 0 2.5rem; border-bottom: 1px solid var(--line); }
 article.chart:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 article.chart h3 { margin: 0 0 0.35rem; font-size: 2rem; letter-spacing: -0.02em; line-height: 1.1; }
-article.chart h4 { margin: 1.75rem 0 0.6rem; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--graphite); font-weight: 650; }
+article.chart h4 { margin: 1.75rem 0 0.6rem; font-size: 1.05rem; color: var(--ink); font-weight: 700; }
 .facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 1rem; padding: 0; list-style: none; color: var(--graphite); font-size: 0.95rem; }
 .facts b { color: var(--ink); font-weight: 650; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-th { text-align: left; font-weight: 650; color: var(--graphite); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+th { text-align: left; font-weight: 650; color: var(--graphite); font-size: 0.9rem; }
 th, td { padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td.key, td.def { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; }
 td.key { white-space: nowrap; min-width: 11rem; }

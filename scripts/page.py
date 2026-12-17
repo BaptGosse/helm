@@ -17,10 +17,10 @@ NBSP = " "
 TEXT = {
     "en": {
         "title": "Helm charts by BaptGosse",
-        "description": "Helm charts for the programs of BaptGosse, served as a Helm repository and as signed OCI artifacts.",
+        "description": "Helm charts for the programs of BaptGosse, served as a Helm repository and as OCI artifacts.",
         "skip": "Skip to the charts",
         "lede": "The charts of the programs I write. Each chart lives in the repository of its program. "
-        "This site gathers them and serves them as a Helm repository and as OCI artifacts, all of them signed.",
+        "This site gathers them, signs them and serves them as a Helm repository.",
         "use": "Use",
         "use_repo": "Add the repository once, then install a chart by its name.",
         "use_oci": "Or skip the repository and install straight from the registry:",
@@ -60,15 +60,15 @@ TEXT = {
     },
     "fr": {
         "title": "Charts Helm de BaptGosse",
-        "description": "Charts Helm des programmes de BaptGosse, servis comme dépôt Helm et comme artefacts OCI signés.",
+        "description": "Charts Helm des programmes de BaptGosse, servis comme dépôt Helm et comme artefacts OCI.",
         "skip": "Aller aux charts",
-        "lede": "Les charts des programmes que j'écris. Chaque chart vit dans le dépôt de son programme. "
-        "Ce site les rassemble et les sert comme dépôt Helm et comme artefacts OCI, tous signés.",
+        "lede": "Les charts des programmes que j’écris. Chaque chart vit dans le dépôt de son programme. "
+        "Ce site les rassemble, les signe et les sert comme dépôt Helm.",
         "use": "Utiliser",
         "use_repo": "Ajoutez le dépôt une seule fois, puis installez un chart par son nom.",
         "use_oci": f"Ou, sans ajouter le dépôt, directement depuis le registre{NBSP}:",
         "charts": "Charts",
-        "none": "Aucun chart n'est encore servi.",
+        "none": "Aucun chart n’est encore servi.",
         "latest": "Dernière",
         "app": "Application",
         "kube": "Kubernetes",
@@ -84,11 +84,11 @@ TEXT = {
         "package": "paquet",
         "signature": "signature",
         "older": "Versions plus anciennes ({count})",
-        "published": "L'artefact OCI est poussé par la chaîne de publication du programme lui-même. "
+        "published": "L’artefact OCI est poussé par la chaîne de publication du programme lui-même. "
         "Le paquet servi ici est le même, octet pour octet.",
         "verify": "Vérifier",
         "verify_text": "Chaque paquet est signé sans clé, par le workflow de ce dépôt, avec Sigstore. "
-        "La signature dit quel dépôt et quel workflow ont produit le fichier ; il n'y a aucune clé à protéger ni à renouveler. "
+        "La signature dit quel dépôt et quel workflow ont produit le fichier ; il n’y a aucune clé à protéger ni à renouveler. "
         f"Téléchargez un paquet et sa signature, puis vérifiez-les avec cosign{NBSP}:",
         "verify_oci": f"Les artefacts OCI que ce dépôt pousse sont signés de la même façon{NBSP}:",
         "copy": "Copier",
@@ -207,10 +207,12 @@ def chart_section(entry, versions, config, store, t):
     if older:
         listing += f'<details><summary>{t["older"].format(count=len(older))}</summary><ul class="versions">{"".join(older)}</ul></details>'
     published = f'<p class="note">{t["published"]}</p>' if entry["oci"] == "published" else ""
-    description = html.escape(str(meta["description"] or ""))
+    own = entry.get("description_fr") if t["switch"] == "English" else None
+    description = html.escape(str(own or meta["description"] or ""))
+    spoken = "" if own else ' lang="en"'
     return f"""<article class="chart" id="{html.escape(name)}">
 <h3>{html.escape(name)}</h3>
-<p lang="en">{description}</p>
+<p{spoken}>{description}</p>
 <ul class="facts">{"".join(facts)}</ul>
 <h4>{t["install"]}</h4>
 {code(commands, t)}

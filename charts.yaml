@@ -22,6 +22,8 @@ charts:
     tag_prefix: v
     # Versions below this one are never served.
     min_version: 2.0.0
+    # The description of the chart is in English; this one is for the French page (optional).
+    description_fr: Collez un lien (YouTube, YouTube Music, SoundCloud, Spotify…), récupérez un MP3 à 320 kbit/s.
     # "tag": the chart gets the tag as version and as appVersion (the Platine CI does the same).
     # "chart": the chart keeps the appVersion of its Chart.yaml; only the version comes from the tag.
     app_version: tag
