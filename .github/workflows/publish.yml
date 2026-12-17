@@ -1,0 +1,131 @@
+name: Publish
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - charts.yaml
+      - artifacthub-repo.yml
+      - scripts/**
+      - site/**
+      - .github/workflows/publish.yml
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  HELM_VERSION: v3.16.4
+  COSIGN_VERSION: v3.1.6
+  REPOSITORY_ADDRESS: ${{ vars.REPOSITORY_ADDRESS }}
+
+jobs:
+  publish:
+    name: Serve the charts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      failed: ${{ steps.build.outputs.failed }}
+      oci_failed: ${{ steps.oci.outputs.oci_failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+      - name: Install PyYAML from the Ubuntu archive
+        run: sudo apt-get install -y --no-install-recommends python3-yaml
+      - name: Open the store (branch gh-pages)
+        run: |
+          git fetch --no-tags origin gh-pages:refs/remotes/origin/gh-pages || true
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git worktree add -B gh-pages store origin/gh-pages
+          else
+            git worktree add --orphan -b gh-pages store
+          fi
+      - name: Find the versions not served yet, check and sign them
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish.py build --store store --work work --sign
+      - name: Add them to the store and write the page
+        run: |
+          python3 scripts/publish.py merge --store store --work work
+          python3 scripts/page.py --store store
+      - name: Commit the store
+        id: commit
+        run: |
+          git -C store add -A
+          if git -C store diff --cached --quiet; then
+            echo "Nothing changed, nothing published."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git -C store -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Serve the charts ($GITHUB_RUN_ID)"
+            git -C store push origin gh-pages
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push the charts that are not in the registry yet
+        id: oci
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HELM_REGISTRY_CONFIG: ${{ runner.temp }}/registry/config.json
+          DOCKER_CONFIG: ${{ runner.temp }}/registry
+        run: |
+          mkdir -p "$DOCKER_CONFIG"
+          printf '%s' "$GITHUB_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          python3 scripts/publish.py oci --store store --sign
+      - name: Stage the site
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          mkdir public
+          rsync -a --exclude=.git store/ public/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          path: public
+      - name: Fail when a chart failed
+        if: steps.build.outputs.failed == 'true' || steps.oci.outputs.oci_failed == 'true'
+        run: |
+          echo "At least one chart failed, see the log above. The others were served."
+          exit 1
+
+  deploy:
+    name: Deploy the page
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result != 'skipped' && (needs.publish.outputs.changed == 'true' || github.event_name != 'schedule') }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  keepalive:
+    name: Keep the schedule alive
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Enable the workflow again (GitHub stops schedules after 60 days without activity)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
