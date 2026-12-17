@@ -6,7 +6,7 @@
 address: https://helm.baptgosse.eu
 
 # This repository, as owner/name. Used by the page to say how to check a signature.
-project: BaptGosse/helm-charts
+project: BaptGosse/helm
 
 # OCI registry path: the chart <name> is at <oci_registry>/<name>. Only ghcr.io is supported.
 oci_registry: ghcr.io/baptgosse/charts

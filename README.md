@@ -1,7 +1,7 @@
 # helm-charts
 
 A Helm repository for the charts of my programs, served at <https://helm.baptgosse.eu> (until the DNS
-record exists: <https://baptgosse.github.io/helm-charts>), and the same charts as OCI artifacts at
+record exists: <https://baptgosse.github.io/helm>), and the same charts as OCI artifacts at
 `ghcr.io/baptgosse/charts/<name>`.
 
 ```bash
@@ -73,7 +73,7 @@ workflow again at each scheduled run, which restarts the counter. If it ever sto
 ### The address
 
 One setting: `address` in `charts.yaml`. The repository variable `REPOSITORY_ADDRESS`, when it is set, wins over it
-(set it to `https://baptgosse.github.io/helm-charts` until the DNS record exists, then delete it). The
+(set it to `https://baptgosse.github.io/helm` until the DNS record exists, then delete it). The
 `index.yaml` uses relative URLs, so Helm works under any address; only the page and the commands it shows depend on it.
 
 ## Verifying what you install
@@ -86,7 +86,7 @@ curl -fsSLO https://helm.baptgosse.eu/platine-2.0.5.tgz
 curl -fsSLO https://helm.baptgosse.eu/platine-2.0.5.tgz.sigstore.json
 cosign verify-blob platine-2.0.5.tgz \
   --bundle platine-2.0.5.tgz.sigstore.json \
-  --certificate-identity https://github.com/BaptGosse/helm-charts/.github/workflows/publish.yml@refs/heads/main \
+  --certificate-identity https://github.com/BaptGosse/helm/.github/workflows/publish.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -96,10 +96,10 @@ covers the package served by this repository, which is byte for byte the same.
 
 ## What the owner does by hand
 
-1. Create the public repository `BaptGosse/helm-charts`, push `main`.
+1. Create the public repository `BaptGosse/helm`, push `main`.
 2. Settings, Pages: source **GitHub Actions**; custom domain `helm.baptgosse.eu`; enforce HTTPS once the certificate exists.
 3. DNS: `helm` CNAME to `baptgosse.github.io`.
-4. Repository variable `REPOSITORY_ADDRESS` = `https://baptgosse.github.io/helm-charts` until the DNS record works.
+4. Repository variable `REPOSITORY_ADDRESS` = `https://baptgosse.github.io/helm` until the DNS record works.
 5. After the first run that pushes an `oci: push` chart: make the package public (Packages, Package settings,
    Change visibility) and give this repository write access to it. Nothing to do for Platine.
 6. Add the repository on <https://artifacthub.io>, copy its identifier into `artifacthub-repo.yml`, push.
@@ -123,7 +123,7 @@ chart keeps the licence of its program.
 ## En français
 
 Un dépôt Helm pour les charts de mes programmes, servi sur <https://helm.baptgosse.eu> (en attendant
-l'enregistrement DNS : <https://baptgosse.github.io/helm-charts>), et les mêmes charts en artefacts OCI sur
+l'enregistrement DNS : <https://baptgosse.github.io/helm>), et les mêmes charts en artefacts OCI sur
 `ghcr.io/baptgosse/charts/<nom>`. Un chart vit dans le dépôt de son programme ; ici on ne fait que rassembler et servir.
 
 **Ajouter un chart.** Ajouter une entrée dans `charts.yaml` (voir les champs ci-dessus), rien d'autre. Le tag est la
