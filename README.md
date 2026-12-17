@@ -1,4 +1,4 @@
-# helm-charts
+# Helm charts of BaptGosse
 
 A Helm repository for the charts of my programs, served at <https://helm.baptgosse.eu> (until the DNS
 record exists: <https://baptgosse.github.io/helm>), and the same charts as OCI artifacts at
