@@ -123,4 +123,4 @@ thead th { padding-top: 0.2rem; font-weight: 500; color: var(--ink-soft); }
 }
 
 .check { display: grid; gap: 1.75rem; }
-.check > p { max-width: 46rem; }
+.check-text { display: grid; gap: 0.6rem; max-width: 46rem; }

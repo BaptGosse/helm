@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from publish import load_config, semver_key  # noqa: E402
+from publish import KEYRING, PUBLIC_KEY, load_config, semver_key, write_keys  # noqa: E402
 
 NBSP = "\u00a0"
 MONTHS = {
@@ -53,12 +53,19 @@ TEXT = {
         "files": "Files",
         "package": "package",
         "signature": "signature",
+        "sigstore": "Sigstore",
         "published": "The OCI artifact is pushed by the pipeline of the program itself. The package served here is the same one, byte for byte.",
         "verify": "Verify a package",
-        "verify_text": "Every package is signed without a key, by the workflow of this repository, with Sigstore. "
-        "The signature tells which repository and which workflow produced the file; there is no key to protect or to rotate.",
-        "verify_do": "Download a package and its signature, then check them with cosign",
-        "verify_oci": "The OCI artifacts that this repository pushes are signed the same way",
+        "verify_text": "Every package is signed with a PGP key, and Helm checks the signature by itself. "
+        "The artifacts of the registry and the images are signed without a key, with Sigstore.",
+        "key_text": "Key {fingerprint}, {asc} or {gpg}.",
+        "key_asc": "as text",
+        "key_gpg": "for Helm",
+        "verify_helm": "Check a package with Helm",
+        "verify_install": "Or check it while installing",
+        "verify_oci": "Check the chart in the registry (Sigstore)",
+        "verify_image": "Check the image of {title}",
+        "verify_blob": "Check the Sigstore signature of a file",
         "copy": "Copy",
         "copied": "Copied",
         "last_word": "Go.",
@@ -99,13 +106,20 @@ TEXT = {
         "files": "Fichiers",
         "package": "paquet",
         "signature": "signature",
+        "sigstore": "Sigstore",
         "published": "L’artefact OCI est poussé par la chaîne de publication du programme lui-même. "
         "Le paquet servi ici est le même, octet pour octet.",
         "verify": "Vérifier un paquet",
-        "verify_text": "Chaque paquet est signé sans clé, par le workflow de ce dépôt, avec Sigstore. "
-        f"La signature dit quel dépôt et quel workflow ont produit le fichier{NBSP}; il n’y a aucune clé à protéger ni à renouveler.",
-        "verify_do": "Télécharger un paquet et sa signature, puis les vérifier avec cosign",
-        "verify_oci": "Les artefacts OCI que ce dépôt pousse sont signés de la même façon",
+        "verify_text": "Chaque paquet est signé avec une clé PGP, et Helm vérifie lui-même la signature. "
+        "Les artefacts du registre et les images sont signés sans clé, avec Sigstore.",
+        "key_text": "Clé {fingerprint}, {asc} ou {gpg}.",
+        "key_asc": "en texte",
+        "key_gpg": "pour Helm",
+        "verify_helm": "Vérifier un paquet avec Helm",
+        "verify_install": "Ou le vérifier à l’installation",
+        "verify_oci": "Vérifier le chart du registre (Sigstore)",
+        "verify_image": "Vérifier l’image de {title}",
+        "verify_blob": "Vérifier la signature Sigstore d’un fichier",
         "copy": "Copier",
         "copied": "Copié",
         "last_word": f"Envoyez{NBSP}!",
@@ -214,8 +228,10 @@ def versions_table(name, versions, store, t, lang):
     for v in versions:
         file = html.escape(f"{name}-{v['version']}.tgz")
         links = f'<a href="{t["assets"]}{file}">{t["package"]}</a>'
+        if (Path(store) / f"{name}-{v['version']}.tgz.prov").is_file():
+            links += f' <a href="{t["assets"]}{file}.prov">{t["signature"]}</a>'
         if (Path(store) / f"{name}-{v['version']}.tgz.sigstore.json").is_file():
-            links += f' <a href="{t["assets"]}{file}.sigstore.json">{t["signature"]}</a>'
+            links += f' <a href="{t["assets"]}{file}.sigstore.json">{t["sigstore"]}</a>'
         created = str(v.get("created", ""))[:10]
         when = f'<time datetime="{created}">{day(created, lang)}</time>' if created else ""
         rows.append(f'<tr><th scope="row">{html.escape(str(v["version"]))}</th><td>{when}</td><td class="files">{links}</td></tr>')
@@ -225,6 +241,7 @@ def versions_table(name, versions, store, t, lang):
 
 def chart_section(entry, versions, config, store, t, lang, alone):
     name = html.escape(entry["name"])
+    title = html.escape(entry["title"] or entry["name"])
     latest = versions[0]
     version = html.escape(str(latest["version"]))
     rows = read_values(Path(store) / f"{entry['name']}-{latest['version']}.tgz", entry["name"], entry["values"])
@@ -248,7 +265,7 @@ def chart_section(entry, versions, config, store, t, lang, alone):
 {BATTEN}
 <div class="hung">
 <div class="about">
-<div class="name"><h3>{name}</h3><p class="label">{version}</p></div>
+<div class="name"><h3>{title}</h3><p class="label">{version}</p></div>
 <p{spoken}>{description}</p>
 <ul class="facts">{"".join(facts)}</ul>
 </div>
@@ -268,6 +285,32 @@ def chart_section(entry, versions, config, store, t, lang, alone):
 </div>
 </div>
 </article>"""
+
+
+def cosign_command(reference, identity, issuer):
+    return f"cosign verify {reference} \\\n  --certificate-identity {identity} \\\n  --certificate-oidc-issuer {issuer}"
+
+
+def sigstore_tickets(served, config, identity, issuer, t):
+    tickets = ""
+    for entry, versions in served:
+        version = str(versions[0]["version"])
+        if entry["signed_from"] and semver_key(version) < semver_key(entry["signed_from"]):
+            continue
+        program = f"https://github.com/{entry['repository']}/{entry['workflow']}@refs/heads/main" if entry["workflow"] else None
+        signer = program if entry["oci"] == "published" else identity
+        if signer is None or (entry["oci"] == "published" and not entry["signed_from"]):
+            continue
+        tickets += ticket(t["verify_oci"], cosign_command(f"{config['registry']}/{entry['name']}:{version}", signer, issuer), t)
+        if entry["image"] and program:
+            image = f"{entry['image']}:{versions[0].get('appVersion') or version}"
+            tickets += ticket(
+                t["verify_image"].format(title=entry["title"] or entry["name"]),
+                f"{cosign_command(image, program, issuer)}\ngh attestation verify oci://{image} --repo {entry['repository']}",
+                t,
+            )
+        break
+    return tickets
 
 
 def hang(word):
@@ -292,35 +335,43 @@ def page(lang, config, entries, index, store, signature):
         versions = sorted(index.get(entry["name"], []), key=lambda v: semver_key(str(v["version"])), reverse=True)
         if versions:
             served.append((entry, versions))
+    issuer = "https://token.actions.githubusercontent.com"
     identity = f"https://github.com/{config['project']}/.github/workflows/publish.yml@refs/heads/main"
     tickets = ticket(t["use_repo"], f"helm repo add baptgosse {address}\nhelm repo update\nhelm search repo baptgosse", t)
     verify = ""
+    key = ""
     if served:
         name, version = served[0][0]["name"], served[0][1][0]["version"]
         tickets += ticket(t["use_oci"], f"helm install {name} oci://{registry}/{name} --version {version}", t)
-        file = f"{name}-{version}.tgz"
+        fingerprint = " ".join(config["fingerprint"][i : i + 4] for i in range(0, 40, 4))
+        key = t["key_text"].format(
+            fingerprint=f"<code>{fingerprint}</code>",
+            asc=f'<a href="{assets}{PUBLIC_KEY}">{t["key_asc"]}</a>',
+            gpg=f'<a href="{assets}{KEYRING}">{t["key_gpg"]}</a>',
+        )
         verify = ticket(
-            t["verify_do"],
-            f"curl -fsSLO {address}/{file}\n"
-            f"curl -fsSLO {address}/{file}.sigstore.json\n"
-            f"cosign verify-blob {file} \\\n"
-            f"  --bundle {file}.sigstore.json \\\n"
-            f"  --certificate-identity {identity} \\\n"
-            f"  --certificate-oidc-issuer https://token.actions.githubusercontent.com",
+            t["verify_helm"],
+            f"curl -fsSLO {address}/{KEYRING}\n"
+            f"helm pull {name} --repo {address} --version {version} --verify --keyring {KEYRING}",
             t,
         )
-        pushed = next((e["name"] for e in entries if e["oci"] == "push"), None)
-        if pushed:
+        verify += ticket(t["verify_install"], f"helm install {name} baptgosse/{name} --version {version} --verify --keyring {KEYRING}", t)
+        verify += sigstore_tickets(served, config, identity, issuer, t)
+        file = f"{name}-{version}.tgz"
+        if (Path(store) / f"{file}.sigstore.json").is_file():
             verify += ticket(
-                t["verify_oci"],
-                f"cosign verify {registry}/{pushed}:VERSION \\\n"
+                t["verify_blob"],
+                f"curl -fsSLO {address}/{file}\n"
+                f"curl -fsSLO {address}/{file}.sigstore.json\n"
+                f"cosign verify-blob {file} \\\n"
+                f"  --bundle {file}.sigstore.json \\\n"
                 f"  --certificate-identity {identity} \\\n"
-                f"  --certificate-oidc-issuer https://token.actions.githubusercontent.com",
+                f"  --certificate-oidc-issuer {issuer}",
                 t,
             )
         charts = "\n".join(chart_section(entry, versions, config, store, t, lang, len(served) == 1) for entry, versions in served)
         if len(served) > 3:
-            names = "".join(f'<li><a class="label" href="#{html.escape(e["name"])}">{html.escape(e["name"])}</a></li>' for e, _ in served)
+            names = "".join(f'<li><a class="label" href="#{html.escape(e["name"])}">{html.escape(e["title"] or e["name"])}</a></li>' for e, _ in served)
             charts = f'<ul class="rail">{names}</ul>\n{charts}'
     else:
         charts = f'<div class="empty"><svg class="lamp lit" viewBox="0 0 40 64" aria-hidden="true">{LAMP_USE}<p>{t["none"]}</p></div>'
@@ -381,7 +432,7 @@ def page(lang, config, entries, index, store, signature):
 <div class="wrap">
 <h2 class="title" id="verify-title">{t["verify"]}</h2>
 <div class="check">
-<p>{t["verify_text"]}</p>
+<div class="check-text"><p>{t["verify_text"]}</p><p>{key}</p></div>
 <div>{verify}</div>
 </div>
 </div>
@@ -418,6 +469,8 @@ def build(config, store, here):
     for name in ("style.css", "favicon.svg", *SHARED):
         shutil.copy2(here / "site" / name, store / name)
     shutil.copy2(here / "artifacthub-repo.yml", store / "artifacthub-repo.yml")
+    if not (store / KEYRING).is_file():
+        write_keys(store, here / "site" / PUBLIC_KEY)
     (store / ".nojekyll").write_text("", encoding="utf-8")
 
 
