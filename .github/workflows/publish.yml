@@ -60,10 +60,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/publish.py build --store store --work work --sign
-      - name: Add them to the store and write the page
-        run: |
-          python3 scripts/publish.py merge --store store --work work
-          python3 scripts/page.py --store store
+      - name: Add them to the store
+        run: python3 scripts/publish.py merge --store store --work work
+      # Every package served, the old ones too, gets its .prov beside it (the package itself is never
+      # written again). The secrets are given to this step only. Nothing is committed when it fails.
+      - name: Sign every package with the PGP key and check each one with helm verify
+        env:
+          REPOSITORY_SIGNING_KEY: ${{ secrets.REPOSITORY_SIGNING_KEY }}
+          REPOSITORY_SIGNING_PASSPHRASE: ${{ secrets.REPOSITORY_SIGNING_PASSPHRASE }}
+        run: python3 scripts/publish.py provenance --store store
+      - name: Write the page
+        run: python3 scripts/page.py --store store
       - name: Commit the store
         id: commit
         run: |

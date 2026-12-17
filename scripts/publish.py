@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -20,6 +21,9 @@ SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.
 NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 DIGEST = re.compile(r"Digest:\s*(sha256:[0-9a-f]{64})")
+FINGERPRINT = re.compile(r"^[0-9A-Fa-f]{40}$")
+PUBLIC_KEY = "baptgosse.asc"
+KEYRING = "baptgosse.gpg"
 MANIFEST_TYPES = ", ".join(
     [
         "application/vnd.oci.image.manifest.v1+json",
@@ -59,13 +63,13 @@ class Report:
         self.failed = True
 
 
-def run(command, cwd=None, env=None, check=True):
+def run(command, cwd=None, env=None, check=True, stdin=None):
     merged = dict(os.environ)
     merged["GIT_TERMINAL_PROMPT"] = "0"
     if env:
         merged.update(env)
     try:
-        done = subprocess.run(command, cwd=cwd, env=merged, capture_output=True, text=True)
+        done = subprocess.run(command, cwd=cwd, env=merged, capture_output=True, text=True, input=stdin)
     except FileNotFoundError as error:
         raise Failure(f"{command[0]} is not installed") from error
     if check and done.returncode != 0:
@@ -100,6 +104,9 @@ def load_config(path):
     registry = str(data.get("oci_registry", "")).rstrip("/")
     if not re.match(r"^ghcr\.io/[a-z0-9._-]+(/[a-z0-9._-]+)*$", registry):
         problems.append("oci_registry must be a lower-case ghcr.io path")
+    fingerprint = str(data.get("signing_key", "")).replace(" ", "")
+    if not FINGERPRINT.match(fingerprint):
+        problems.append("signing_key must be the 40 hexadecimal characters of a PGP fingerprint")
     entries = []
     seen = set()
     for position, raw in enumerate(data.get("charts") or [], 1):
@@ -113,6 +120,10 @@ def load_config(path):
             "oci": "push",
             "skip": [],
             "values": [],
+            "title": None,
+            "workflow": None,
+            "image": None,
+            "signed_from": None,
         }
         entry.update(raw or {})
         entry["tag_prefix"] = str(entry["tag_prefix"])
@@ -136,10 +147,22 @@ def load_config(path):
             problems.append(f"{where}: oci must be push or published")
         if not SEMVER.match(entry["min_version"]):
             problems.append(f"{where}: min_version must be a semantic version")
+        if entry["signed_from"] is not None:
+            entry["signed_from"] = str(entry["signed_from"])
+            if not SEMVER.match(entry["signed_from"]):
+                problems.append(f"{where}: signed_from must be a semantic version")
+        if entry["workflow"] is not None and (str(entry["workflow"]).startswith("/") or ".." in Path(str(entry["workflow"])).parts):
+            problems.append(f"{where}: workflow must be a path inside the repository")
         entries.append(entry)
     if problems:
         raise SystemExit("charts.yaml: " + "; ".join(problems))
-    return {"address": address, "project": project, "registry": registry, "charts": entries}
+    return {
+        "address": address,
+        "project": project,
+        "registry": registry,
+        "fingerprint": fingerprint.upper(),
+        "charts": entries,
+    }
 
 
 def git_url(repository):
@@ -463,6 +486,140 @@ def cmd_merge(args):
     return 0
 
 
+def dearmor(armored):
+    body, state = [], "outside"
+    for line in armored.strip().splitlines():
+        if line.startswith("-----BEGIN"):
+            state = "header"
+        elif line.startswith("-----END"):
+            break
+        elif state == "header":
+            state = "body" if not line.strip() else "header"
+        elif state == "body" and not line.startswith("="):
+            body.append(line.strip())
+    if not body:
+        raise Failure("the public key holds no data")
+    return base64.b64decode("".join(body))
+
+
+def write_keys(store, public_key):
+    store = Path(store)
+    armored = Path(public_key).read_text(encoding="ascii")
+    (store / PUBLIC_KEY).write_text(armored, encoding="ascii")
+    (store / KEYRING).write_bytes(dearmor(armored))
+    return store / KEYRING
+
+
+def provenance_text(tgz):
+    chart = run(["helm", "show", "chart", str(tgz)]).stdout.rstrip("\n") + "\n"
+    return f"{chart}\n...\nfiles:\n  {Path(tgz).name}: sha256:{sha256_of(tgz)}\n"
+
+
+class Signer:
+    def __init__(self, armored_key, passphrase, fingerprint, parent=None):
+        self.passphrase = passphrase
+        self.home = tempfile.mkdtemp(prefix="gnupg-", dir=parent)
+        os.chmod(self.home, 0o700)
+        self.env = {"GNUPGHOME": self.home}
+        self.primary = fingerprint
+        self.subkey = None
+        try:
+            self.gpg("--import", stdin=armored_key)
+            self.subkey = self.find_subkey()
+        except Failure:
+            self.close()
+            raise
+
+    def gpg(self, *arguments, stdin=None):
+        return run(["gpg", "--batch", "--yes", "--no-tty", *arguments], env=self.env, stdin=stdin)
+
+    def find_subkey(self):
+        listing = self.gpg("--list-secret-keys", "--with-colons", "--with-fingerprint", "--with-fingerprint").stdout
+        primary, kind, usable = None, None, []
+        for line in listing.splitlines():
+            fields = line.split(":")
+            if fields[0] in ("sec", "ssb"):
+                kind, status, capabilities = fields[0], fields[1], fields[11]
+                usable_now = status not in ("e", "r", "d", "i") and "s" in capabilities
+            elif fields[0] == "fpr":
+                if kind == "sec":
+                    primary = fields[9]
+                elif kind == "ssb" and usable_now:
+                    usable.append(fields[9])
+                kind = None
+        if primary != self.primary:
+            raise Failure(f"REPOSITORY_SIGNING_KEY belongs to the key {primary}, charts.yaml expects {self.primary}")
+        if not usable:
+            raise Failure("REPOSITORY_SIGNING_KEY holds no usable secret signing subkey")
+        return usable[-1]
+
+    def sign(self, text, folder):
+        source = Path(folder) / "message"
+        source.write_text(text, encoding="utf-8")
+        target = Path(folder) / "message.asc"
+        self.gpg(
+            "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--digest-algo", "SHA256",
+            "--local-user", f"{self.subkey}!", "--clearsign", "--output", str(target), str(source),
+            stdin=self.passphrase,
+        )
+        return target.read_text(encoding="utf-8")
+
+    def close(self):
+        run(["gpg", "--batch", "--yes", "--delete-secret-keys", self.primary], env=self.env, check=False)
+        run(["gpgconf", "--kill", "gpg-agent"], env=self.env, check=False)
+
+
+def secrets_present():
+    key, passphrase = os.environ.get("REPOSITORY_SIGNING_KEY"), os.environ.get("REPOSITORY_SIGNING_PASSPHRASE")
+    return (key, passphrase) if key and passphrase else None
+
+
+def cmd_provenance(args):
+    config = load_config(args.config)
+    store = Path(args.store).resolve()
+    served = load_served(store)["charts"]
+    keys = secrets_present()
+    if keys is None and os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        print("SKIPPED the signatures (.prov): REPOSITORY_SIGNING_KEY and REPOSITORY_SIGNING_PASSPHRASE are not given to pull requests.")
+        return 0
+    if keys is None:
+        print("::error::REPOSITORY_SIGNING_KEY and REPOSITORY_SIGNING_PASSPHRASE are required to sign the packages." if os.environ.get("GITHUB_ACTIONS")
+              else "ERROR REPOSITORY_SIGNING_KEY and REPOSITORY_SIGNING_PASSPHRASE are required to sign the packages.")
+        return 1
+    keyring = write_keys(store, Path(args.public_key))
+    report = Report()
+    signer = None
+    folder = Path(tempfile.mkdtemp(prefix="prov-", dir=os.environ.get("RUNNER_TEMP") or None))
+    try:
+        for name, versions in served.items():
+            for version in sorted(versions, key=semver_key):
+                tgz = store / f"{name}-{version}.tgz"
+                prov = Path(f"{tgz}.prov")
+                try:
+                    if prov.is_file():
+                        run(["helm", "verify", str(tgz), "--keyring", str(keyring)])
+                        continue
+                    if signer is None:
+                        signer = Signer(keys[0], keys[1], config["fingerprint"], os.environ.get("RUNNER_TEMP") or None)
+                    staged = folder / tgz.name
+                    shutil.copy2(tgz, staged)
+                    Path(f"{staged}.prov").write_text(signer.sign(provenance_text(tgz), folder), encoding="utf-8")
+                    run(["helm", "verify", str(staged), "--keyring", str(keyring)])
+                    shutil.copy2(f"{staged}.prov", prov)
+                    report.info(f"{name} {version}: signed")
+                except (Failure, OSError) as error:
+                    report.error(f"{name} {version}: {error}")
+    finally:
+        if signer:
+            signer.close()
+    report.info(f"{sum(len(v) for v in served.values())} package(s) checked with helm verify")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write("\n".join(f"- {line}" for line in report.lines) + "\n")
+    return 1 if report.failed else 0
+
+
 def cmd_oci(args):
     config = load_config(args.config)
     store = Path(args.store).resolve()
@@ -501,12 +658,13 @@ def cmd_oci(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Serve the charts listed in charts.yaml.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, handler in (("build", cmd_build), ("merge", cmd_merge), ("oci", cmd_oci)):
+    for name, handler in (("build", cmd_build), ("merge", cmd_merge), ("provenance", cmd_provenance), ("oci", cmd_oci)):
         sub = commands.add_parser(name)
         sub.add_argument("--config", default="charts.yaml")
         sub.add_argument("--store", required=True)
         sub.add_argument("--work", default="work")
         sub.add_argument("--sign", action="store_true")
+        sub.add_argument("--public-key", default=str(Path(__file__).resolve().parent.parent / "site" / PUBLIC_KEY))
         sub.set_defaults(handler=handler)
     args = parser.parse_args(argv)
     return args.handler(args)
