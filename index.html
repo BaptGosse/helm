@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helm charts by BaptGosse</title>
+<meta name="description" content="Helm charts for the programs of BaptGosse, served as a Helm repository and as OCI artifacts.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#5436c9">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="en" href="https://baptgosse.github.io/helm/">
+<link rel="alternate" hreflang="fr" href="https://baptgosse.github.io/helm/fr/">
+<link rel="alternate" hreflang="x-default" href="https://baptgosse.github.io/helm/">
+<script>if(!/[?&]lang=/.test(location.search)&&/^fr/i.test(navigator.language||''))location.replace('fr/');</script>
+</head>
+<body>
+<a class="skip" href="#charts">Skip to the charts</a>
+<div class="wrap">
+<header class="top">
+<a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32"><span>BaptGosse</span></a>
+<nav class="lang" aria-label="Language"><a href="./" aria-current="page" lang="en">EN</a><span aria-hidden="true">/</span><a href="fr/" hreflang="fr" lang="fr">Français</a></nav>
+</header>
+<main>
+<div class="hero">
+<h1>Helm charts by BaptGosse</h1>
+<p class="lede">The charts of the programs I write. Each chart lives in the repository of its program. This site gathers them, signs them and serves them as a Helm repository.</p>
+<svg class="print" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="2" y="36" width="6" height="28"/><rect x="12" y="18" width="6" height="46"/><rect x="22" y="4" width="6" height="60"/><rect x="32" y="28" width="6" height="36"/><rect x="42" y="12" width="6" height="52"/><rect x="52" y="42" width="6" height="22"/><rect x="62" y="0" width="6" height="64"/><rect x="72" y="24" width="6" height="40"/><rect x="82" y="32" width="6" height="32"/><rect x="92" y="8" width="6" height="56"/><rect x="102" y="38" width="6" height="26"/><rect x="112" y="16" width="6" height="48"/><rect x="122" y="36" width="6" height="28"/><rect x="132" y="18" width="6" height="46"/><rect x="142" y="4" width="6" height="60"/><rect x="152" y="28" width="6" height="36"/><rect x="162" y="12" width="6" height="52"/><rect x="172" y="42" width="6" height="22"/><rect x="182" y="0" width="6" height="64"/><rect x="192" y="24" width="6" height="40"/><rect x="202" y="32" width="6" height="32"/><rect x="212" y="8" width="6" height="56"/><rect x="222" y="38" width="6" height="26"/><rect x="232" y="16" width="6" height="48"/><rect x="242" y="36" width="6" height="28"/><rect x="252" y="18" width="6" height="46"/><rect x="262" y="4" width="6" height="60"/><rect x="272" y="28" width="6" height="36"/><rect x="282" y="12" width="6" height="52"/><rect x="292" y="42" width="6" height="22"/><rect x="302" y="0" width="6" height="64"/><rect x="312" y="24" width="6" height="40"/><rect x="322" y="32" width="6" height="32"/><rect x="332" y="8" width="6" height="56"/><rect x="342" y="38" width="6" height="26"/><rect x="352" y="16" width="6" height="48"/><rect x="362" y="20" width="6" height="44"/><rect x="372" y="34" width="6" height="30"/><rect x="382" y="6" width="6" height="58"/><rect x="392" y="40" width="6" height="24"/></svg>
+</div>
+<section class="block" id="use">
+<h2>Use</h2>
+<div class="body">
+<p>Add the repository once, then install a chart by its name.</p>
+<div class="code"><pre><code>helm repo add baptgosse https://baptgosse.github.io/helm
+helm repo update
+helm search repo baptgosse</code></pre><button class="copy" type="button" hidden data-done="Copied">Copy</button></div>
+<p>Or skip the repository and install straight from the registry:</p>
+<div class="code"><pre><code>helm install platine oci://ghcr.io/baptgosse/charts/platine --version 2.0.5</code></pre><button class="copy" type="button" hidden data-done="Copied">Copy</button></div>
+</div>
+</section>
+<section class="block" id="charts">
+<h2>Charts</h2>
+<div class="body">
+<article class="chart" id="platine">
+<h3>platine</h3>
+<p lang="en">Platine - paste a link (YouTube, YouTube Music, SoundCloud, Spotify...), get a 320 kbps MP3. yt-dlp + ffmpeg + FastAPI.</p>
+<ul class="facts"><li>Latest <b>2.0.5</b></li><li>Application <b>2.0.5</b></li><li>Kubernetes <b>&gt;=1.25.0-0</b></li><li>Source <a href="https://github.com/BaptGosse/Platine">BaptGosse/Platine</a></li></ul>
+<h4>Install</h4>
+<div class="code"><pre><code>helm install platine baptgosse/platine
+helm install platine oci://ghcr.io/baptgosse/charts/platine --version 2.0.5</code></pre><button class="copy" type="button" hidden data-done="Copied">Copy</button></div>
+<p class="note">The OCI artifact is pushed by the pipeline of the program itself. The package served here is the same one, byte for byte.</p>
+<h4>Main values</h4>
+<p class="note">Defaults of version 2.0.5. All the values: <code>helm show values baptgosse/platine</code>. The roles are quoted from the chart, which is written in English.</p>
+<table><thead><tr><th>Value</th><th>Default</th><th>Role</th></tr></thead><tbody><tr><td class="key">image.repository</td><td class="def">&quot;ghcr.io/baptgosse/platine&quot;</td><td class="role" lang="en">Image published by the Platine CI. Point it at your own registry if you build it yourself.</td></tr><tr><td class="key">image.tag</td><td class="def">&quot;&quot;</td><td class="role" lang="en">Empty means the chart appVersion.</td></tr><tr><td class="key">replicaCount</td><td class="def">1</td><td class="role" lang="en">Platine tracks downloads in memory, inside the pod: keep a single replica. With more, enable sticky sessions (cookie affinity) on the Ingress or Gateway, otherwise a client may poll a pod that does not know about its download.</td></tr><tr><td class="key">config.maxConcurrent</td><td class="def">3</td><td class="role" lang="en">Conversions running in parallel.</td></tr><tr><td class="key">config.fileTTL</td><td class="def">3600</td><td class="role" lang="en">How long a finished MP3 is kept before deletion (seconds).</td></tr><tr><td class="key">config.maxPlaylistItems</td><td class="def">100</td><td class="role" lang="en">Maximum number of tracks for a playlist or an album.</td></tr><tr><td class="key">config.maxQueued</td><td class="def">500</td><td class="role" lang="en">Queued conversions beyond which the API answers 429 (too many requests).</td></tr><tr><td class="key">config.proxy</td><td class="def">&quot;&quot;</td><td class="role" lang="en">Proxy used by yt-dlp (http://, socks5://...). If it contains credentials, use extraEnv with a secretKeyRef on PLATINE_PROXY instead.</td></tr><tr><td class="key">auth.enabled</td><td class="def">false</td><td class="role" lang="en"></td></tr><tr><td class="key">service.type</td><td class="def">&quot;ClusterIP&quot;</td><td class="role" lang="en"></td></tr><tr><td class="key">service.port</td><td class="def">80</td><td class="role" lang="en"></td></tr><tr><td class="key">ingress.enabled</td><td class="def">false</td><td class="role" lang="en"></td></tr><tr><td class="key">httpRoute.enabled</td><td class="def">false</td><td class="role" lang="en"></td></tr><tr><td class="key">networkPolicy.enabled</td><td class="def">false</td><td class="role" lang="en"></td></tr><tr><td class="key">metrics.serviceMonitor.enabled</td><td class="def">false</td><td class="role" lang="en"></td></tr></tbody></table>
+<h4>Versions</h4>
+<ul class="versions"><li><b class="mono">2.0.5</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.5.tgz">package</a> · <a href="platine-2.0.5.tgz.sigstore.json">signature</a></span></li><li><b class="mono">2.0.4</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.4.tgz">package</a> · <a href="platine-2.0.4.tgz.sigstore.json">signature</a></span></li><li><b class="mono">2.0.3</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.3.tgz">package</a> · <a href="platine-2.0.3.tgz.sigstore.json">signature</a></span></li><li><b class="mono">2.0.2</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.2.tgz">package</a> · <a href="platine-2.0.2.tgz.sigstore.json">signature</a></span></li><li><b class="mono">2.0.1</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.1.tgz">package</a> · <a href="platine-2.0.1.tgz.sigstore.json">signature</a></span></li></ul><details><summary>Older versions (1)</summary><ul class="versions"><li><b class="mono">2.0.0</b><span class="when">2026-12-17</span><span class="links"><a href="platine-2.0.0.tgz">package</a> · <a href="platine-2.0.0.tgz.sigstore.json">signature</a></span></li></ul></details>
+</article>
+</div>
+</section>
+<section class="block" id="verify">
+<h2>Verify</h2>
+<div class="body">
+<p>Every package is signed without a key, by the workflow of this repository, with Sigstore. The signature tells which repository and which workflow produced the file; there is no key to protect or to rotate. Download a package and its signature, then check them with cosign:</p>
+<div class="code"><pre><code>curl -fsSLO https://baptgosse.github.io/helm/platine-2.0.5.tgz
+curl -fsSLO https://baptgosse.github.io/helm/platine-2.0.5.tgz.sigstore.json
+cosign verify-blob platine-2.0.5.tgz \
+  --bundle platine-2.0.5.tgz.sigstore.json \
+  --certificate-identity https://github.com/BaptGosse/helm/.github/workflows/publish.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre><button class="copy" type="button" hidden data-done="Copied">Copy</button></div>
+</div>
+</section>
+</main>
+<footer>
+<p>The scripts of this repository are under the Mozilla Public License 2.0. Each chart keeps the licence of its program.</p>
+<p>No cookie, no tracker, no external font. <a href="https://github.com/BaptGosse/helm">Source of this site</a> · <a href="index.yaml">index.yaml</a></p>
+</footer>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.hidden = false;
+  b.addEventListener('click', function () {
+    var text = b.parentNode.querySelector('pre').innerText;
+    var done = function () { var old = b.textContent; b.textContent = b.dataset.done; setTimeout(function () { b.textContent = old; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
+  });
+});
+</script>
+</body>
+</html>

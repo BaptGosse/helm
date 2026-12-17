@@ -1,0 +1,48 @@
+{
+  "charts": {
+    "platine": {
+      "2.0.0": {
+        "commit": "beea353d87023fdacd478bab8bcb2b6ef4498767",
+        "oci_digest": "sha256:8cccf2071f3d5aa09cd53baa12c8efc019ecbd257821d1e068f98614365a4919",
+        "origin": "oci",
+        "sha256": "d353ee36407dd5fe492cdb350ad58f8ff4ef3cd3a59fd51da5469acc186121f6",
+        "tag": "v2.0.0"
+      },
+      "2.0.1": {
+        "commit": "197c36b57c3882e447bcf21116bb3a53d9fba856",
+        "oci_digest": "sha256:692436e147c0c750c3a366cb7e0a75d3c4ce4aa5d59b03204d76c85addcee84b",
+        "origin": "oci",
+        "sha256": "d90b4b0b89007e5c2af7d0e90b33be635eb88f8ee32b56221d9392afc3f8c10e",
+        "tag": "v2.0.1"
+      },
+      "2.0.2": {
+        "commit": "e356a3955f57653ff5894245c30a61ab67acc07a",
+        "oci_digest": "sha256:5f36241751ea4c819aed0267438cbb1529448d926d4da6e7bcdaee60ff4b7f9f",
+        "origin": "oci",
+        "sha256": "54b706d62484a4e502f7494285441d688cad70abeace7eee9da385691f4e511e",
+        "tag": "v2.0.2"
+      },
+      "2.0.3": {
+        "commit": "13964ebb248a0b7dbe53bb19e44c5d8da09c92f6",
+        "oci_digest": "sha256:8a127b2642196c78f48bd8a135da33a078ef89cbd97e6ea6568eed6dfb0771cc",
+        "origin": "oci",
+        "sha256": "afbd7f55617576de5f2fcb3b9a0581440a40b4298a5e7a3b1ab9afa0053f8683",
+        "tag": "v2.0.3"
+      },
+      "2.0.4": {
+        "commit": "9dd5b33aeb856890f089c4b41a4812decd26480d",
+        "oci_digest": "sha256:528b16ff9b6a76a08cdb617b2508bfaaea10ef6ef7a07afe85e391ab417aed74",
+        "origin": "oci",
+        "sha256": "ccd32cc0cd898a3f751cb7b4df6c0a018027e16c915a224e7bb6892105d2efc6",
+        "tag": "v2.0.4"
+      },
+      "2.0.5": {
+        "commit": "105f45289a1c7211c52f7aac10ebd2742b2ef060",
+        "oci_digest": "sha256:7fef8efac7955fb88fb27ba8a200abc005289ac470b758cad451c3e68ccc7b94",
+        "origin": "oci",
+        "sha256": "d6f2ce584b3c59240f7cf0015cb0bc3972731b02b7fbdcda37560ba24a36b6e0",
+        "tag": "v2.0.5"
+      }
+    }
+  }
+}
